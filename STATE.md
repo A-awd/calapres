@@ -1,6 +1,6 @@
 ## 2026-11-22 — موقع القوالب ومعاينة Acrylic في iCloud
 
-مسار العمل للقالبين ومعاينة Acrylic هو `عمل/تجارة/Calapres/Ai-Work/Design-to-Cut/2026-11-22-calapres-design-originals`. راجع [دليل الاستمرار](./docs/handoffs/2026-11-12-calligraphy-mashq-continuation.md) لموقع نسخ المعاينة المؤرخة وضبط وجهة إخراج Blender عند إعادة التصيير.
+مسار العمل للقالبين ومعاينة Acrylic هو `عمل/تجارة/Calapres/Ai-Work/Design-to-Cut/2026-11-22-calapres-design-originals`. تضم الوجهة حزمة نماذج المعاينة العاملة بإخراج نسبي إلى `renders/` داخل مجلدها. راجع [دليل الاستمرار](./docs/handoffs/2026-11-12-calligraphy-mashq-continuation.md) للوصول إلى نماذج العمل والنسخ المؤرخة.
 
 # Calapres current state
 

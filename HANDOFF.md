@@ -1,6 +1,6 @@
 ## 2026-11-22 — استئناف التصميم من Ai-Work
 
-ابدأ من [مسار العمل المحدّث في دليل الاستمرار](./docs/handoffs/2026-11-12-calligraphy-mashq-continuation.md). افتح القالبين وAcrylic من مجلد Design-to-Cut المحدد هناك، وراجع ملاحظات وجهة إخراج تصيير المعاينات.
+ابدأ من [مسار العمل المحدّث في دليل الاستمرار](./docs/handoffs/2026-11-12-calligraphy-mashq-continuation.md). افتح القالبين وAcrylic وحزمة نماذج المعاينة من مجلد Design-to-Cut المحدد هناك. تحفظ النماذج العاملة صور التصيير في `renders/` داخل مجلد الحزمة.
 
 # Calapres handoff
 
