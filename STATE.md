@@ -1,3 +1,7 @@
+## 2026-12-17 - Calapres
+
+[Decisions, trials and continuation](docs/handoffs/2026-12-17-continuity.md) - 30 brands, 52 records, 49 sources. No verified wholesale onboarding. Check agency scope from public evidence only. No outreach, repricing, release or address-check bypass.
+
 ## 2026-11-22 — موقع القوالب ومعاينة Acrylic في iCloud
 
 مسار العمل للقالبين ومعاينة Acrylic هو `عمل/تجارة/Calapres/Ai-Work/Design-to-Cut/2026-11-22-calapres-design-originals`. تضم الوجهة حزمة نماذج المعاينة العاملة بإخراج نسبي إلى `renders/` داخل مجلدها. راجع [دليل الاستمرار](./docs/handoffs/2026-11-12-calligraphy-mashq-continuation.md) للوصول إلى نماذج العمل والنسخ المؤرخة.

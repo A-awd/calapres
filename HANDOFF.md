@@ -1,3 +1,7 @@
+## 2026-12-17 - Calapres
+
+[Decisions, trials and continuation](docs/handoffs/2026-12-17-continuity.md) - 30 brands, 52 records, 49 sources. No verified wholesale onboarding. Check agency scope from public evidence only. No outreach, repricing, release or address-check bypass.
+
 ## 2026-11-22 — استئناف التصميم من Ai-Work
 
 ابدأ من [مسار العمل المحدّث في دليل الاستمرار](./docs/handoffs/2026-11-12-calligraphy-mashq-continuation.md). افتح القالبين وAcrylic وحزمة نماذج المعاينة من مجلد Design-to-Cut المحدد هناك. تحفظ النماذج العاملة صور التصيير في `renders/` داخل مجلد الحزمة.
