@@ -77,7 +77,7 @@ def evaluate(order, ready=None):
         reasons.append("shipping_name_missing")
     if not has_phone:
         reasons.append("shipping_mobile_missing_or_invalid")
-    # A candidate still requires live SPL verification inside ship_order.
+    # A candidate still needs independent destination evidence inside ship_order.
     if code_status not in {"dedicated", "checkout"}:
         reasons.append("short_address_" + code_status)
     if not ready:

@@ -36,6 +36,7 @@ canary. No provider, funding or architecture decision changed during the documen
 
 ## Active decisions
 
+- [0060 — Free verification for Fastlo](decisions/0060-free-address-proof.md) — Onwan evidence can qualify new orders with no paid upgrade. Direct SPL stays the default without this policy.
 - [0059 — SPL prefill and Fastlo dispatch](decisions/0059-spl-prefill-and-dispatch.md) — final destination checks installed, storefront disabled pending verified SPL access and signed route.
 
 - [0056 — Calapres Metricool content and analysis setup](decisions/0056-calapres-metricool-content-and-analysis-setup.md) — saved brand-specific AI instructions, three unscheduled library ideas and native reporting; no publishing, sending, account-wide billing/permissions change or MCP write expansion.

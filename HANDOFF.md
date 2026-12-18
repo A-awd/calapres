@@ -1,3 +1,20 @@
+## 2026-12-18 — Onwan Free policy installed for new Fastlo orders
+
+The owner approved only the existing free verification path, superseding the prior
+direct-only condition for new orders. [Decision 0060](decisions/0060-free-address-proof.md).
+The installed worker first reported connected with onwan_free at 16:56:32 UTC. The
+previous configuration and worker are preserved in before-onwan-20261218. No ready
+orders, live waybills, customer messages, additional subscriptions or upgrades.
+All 16 new tests passed, including on the installed modules. The worker retains the
+prepaid and ready conditions, rechecks the current order, prevents duplicate attempts
+and holds unsupported or incomplete evidence. No direct SPL key is configured.
+
+Onwan setup retained only shipping address auto-verify. The plan showed 4 of 25
+used, so at most 21 more can qualify this month. The Features page still says Not
+active for that route. Treat automated capture as unconfirmed. Do not create a test
+shipment. On the first legitimate new eligible order verify the actual address events,
+carrier receipt, waybill and matching Shopify tracking. Preserve historical orders.
+
 ## 2026-12-18 — Read-only Shopify address evidence
 
 The existing free app can write a structured address to Shopify. Its dashboard shows

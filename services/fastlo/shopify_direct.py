@@ -27,7 +27,7 @@ QUERY = """
 query DirectFastloOrder($id: ID!) {
   shop { myshopifyDomain }
   order(id: $id) {
-    id name test tags cancelledAt requiresShipping displayFulfillmentStatus
+    id name createdAt updatedAt test tags cancelledAt requiresShipping displayFulfillmentStatus
     fullyPaid
     productionStage: metafield(namespace: "calapres", key: "production_stage") { value }
     shippingAddress { name phone countryCodeV2 address1 address2 city zip }
@@ -301,7 +301,8 @@ def limited_lookup(directory, code, key, *, order=None, validated=None, visitor=
         return result
 
 
-def ship_order(shopify, order_id, fastlo_key, output, exclusive_fastlo=False, spl_key=None):
+def ship_order(shopify, order_id, fastlo_key, output, exclusive_fastlo=False, spl_key=None,
+               *, onwan=None):
     reference = "CAL-DIRECT-" + order_id.rsplit("/", 1)[1]
     output.mkdir(parents=True, exist_ok=True, mode=0o700)
     receipt_path = output / (reference + ".json")
@@ -321,14 +322,24 @@ def ship_order(shopify, order_id, fastlo_key, output, exclusive_fastlo=False, sp
         code = payload["request"]["receiver_address"]["receiver_short_address_code"]
         verified_destination = dict(order["shippingAddress"])
         verified_fulfillment = candidate["id"]
-        address_check = spl_dispatch_check(code, spl_key, output / (reference + ".spl.json"), order)
-        if address_check != "spl_verified":
+        if onwan is not None:
+            from onwan_evidence import dispatch_check
+            address_check = dispatch_check(shopify, order, onwan)
+            verified = address_check == "onwan_record_matched"
+        else:
+            address_check = spl_dispatch_check(code, spl_key, output / (reference + ".spl.json"), order)
+            verified = address_check == "spl_verified"
+        if not verified:
             return dict(status, outcome="held", review_reasons=[address_check])
-        # The order could have changed while SPL was resolving the destination.
+        # Verify the order is still eligible immediately before the carrier request.
         current = shopify.read(order_id)
         current_status, candidate = evaluate_route(current, exclusive_fastlo=exclusive_fastlo)
         if current_status["review_reasons"]:
             return dict(current_status, outcome="held")
+        if (onwan is not None and (current.get("updatedAt") != order["updatedAt"]
+                                  or current["tags"] != order["tags"]
+                                  or current["customAttributes"] != order["customAttributes"])):
+            return dict(current_status, outcome="held", review_reasons=["order_evidence_changed"])
         if (candidate["id"] != verified_fulfillment
                 or current["shippingAddress"] != verified_destination
                 or short_address(current)[1] != code):
@@ -344,7 +355,8 @@ def ship_order(shopify, order_id, fastlo_key, output, exclusive_fastlo=False, sp
         tracking = str(details.get("tracknumber", ""))
         if str(response.get("status_code")) != "200" or not tracking.isdecimal():
             return {"outcome": "carrier_response_requires_review", "reference": reference}
-        accepted = {"reference": reference, "tracking": tracking, "outcome": "carrier_accepted"}
+        accepted = {"reference": reference, "tracking": tracking, "outcome": "carrier_accepted",
+                    "address_check": address_check}
         temporary_path = receipt_path.with_suffix(".tmp")
         with temporary_path.open("x", encoding="utf-8") as receipt:
             json.dump(accepted, receipt)

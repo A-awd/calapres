@@ -3,7 +3,7 @@
 Never use the tag or a customer-controlled order attribute by itself. Reject
 unfamiliar timeline representations rather than infer a missing component.
 """
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import json
 import re
 
@@ -112,3 +112,76 @@ def read_evidence(shopify, order, app_id):
             or snapshot.get("updatedAt") != order["updatedAt"]):
         return "order_version_mismatch"
     return check(order, snapshot["events"]["nodes"], app_id)
+
+
+# The provider also pauses at its own quota. Count in chronological order so
+# a later order cannot displace an earlier one. Query only when ready to ship.
+MONTH_QUERY = """
+query CalapresFreeOrders($query: String!, $after: String) {
+  shop { myshopifyDomain }
+  orders(first: 50, sortKey: CREATED_AT, after: $after, query: $query) {
+    nodes { id createdAt shippingAddress { countryCodeV2 } }
+    pageInfo { hasNextPage endCursor }
+  }
+}
+"""
+
+
+def _utc(value):
+    instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if instant.tzinfo is None:
+        raise ValueError("Timezone required")
+    return instant.astimezone(timezone.utc)
+
+
+def within_free_limit(shopify, order, policy):
+    riyadh = timezone(timedelta(hours=3))
+    start = _utc(order["createdAt"]).astimezone(riyadh).replace(
+        day=1, hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+    activation = _utc(policy["approved_from"])
+    # The app can count previous imports against the activation month's quota.
+    # Use whichever count is more conservative, without adding those orders twice.
+    initial = policy["initial_usage"]
+    if type(initial) is not int or not 0 <= initial <= 25:
+        return False
+    query = "created_at:>='" + start.strftime("%Y-%m-%dT%H:%M:%SZ") + "'"
+    after = None
+    count = 0
+    after_activation = 0
+    for _ in range(10):
+        data = shopify.graphql(MONTH_QUERY, {"query": query, "after": after})
+        if data["shop"]["myshopifyDomain"] != SHOP:
+            return False
+        orders = data["orders"]
+        for node in orders["nodes"]:
+            if _utc(node["createdAt"]) < start:
+                return False
+            if (node.get("shippingAddress") or {}).get("countryCodeV2") == "SA":
+                count += 1
+                if _utc(node["createdAt"]) >= activation:
+                    after_activation += 1
+                if count > 25 or (start <= activation and after_activation + initial > 25):
+                    return False
+                if node["id"] == order["id"]:
+                    return node["createdAt"] == order["createdAt"]
+        page = orders["pageInfo"]
+        if not page["hasNextPage"] or not page["endCursor"]:
+            return False
+        after = page["endCursor"]
+    return False
+
+
+def dispatch_check(shopify, order, policy):
+    try:
+        if _utc(order["createdAt"]) < _utc(policy["approved_from"]):
+            return "before_onwan_activation"
+        if ONWAN_VERIFIED not in order["tags"]:
+            return "no_verification"
+        result = read_evidence(shopify, order, policy["app_id"])
+        if result != "onwan_record_matched":
+            return result
+        if not within_free_limit(shopify, order, policy):
+            return "free_allowance_unconfirmed"
+        return result
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        return "verification_unavailable"
