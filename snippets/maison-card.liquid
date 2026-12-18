@@ -37,7 +37,6 @@
       endcase
     endfor
 
-    assign ready_to_ship = false
     assign stocked = nil
     assign priced = nil
     for bottle in item.variants
@@ -50,9 +49,6 @@
       endcapture
       assign state = state | strip
       if state == 'sell'
-        if bottle.inventory_quantity > 0
-          assign ready_to_ship = true
-        endif
         if stocked == nil or bottle.price < stocked
           assign stocked = bottle.price
         endif
@@ -109,8 +105,8 @@
           </div>
         {%- endfor -%}
       </div>
-      {%- unless ready_to_ship -%}
-        <span class="maison-card__status">{% if stocked %}متاح حسب الطلب{% else %}غير متوفر حاليًا{% endif %}</span>
+      {%- unless stocked -%}
+        <span class="maison-card__status">غير متوفر حاليًا</span>
       {%- endunless -%}
     </a>
     <button type="button" class="maison-card__heart" data-save-perfume="{{ item.handle | escape }}"

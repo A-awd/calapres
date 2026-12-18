@@ -39,6 +39,7 @@ function syncAddress(){
     drawerInput.dispatchEvent(new Event("address-reset"));
   }else if(!drawerInput.hasAttribute("data-edited")){
     drawerInput.value=(cart.attributes&&cart.attributes.calapres_short_address)||"";
+    drawerInput.dispatchEvent(new Event("address-reset"));
   }
 }
 
@@ -122,7 +123,7 @@ function renderCart(){
     html+='<div class="d-item">'+
       (it.image?'<img data-studio-handle="'+esc(it.handle||"")+'" data-still="'+esc(it.image)+'" alt="">':'')+
       '<div class="di-info"><h4>'+esc(t.name)+'</h4>'+
-      (fragrance?'<div class="di-color">الحجم: '+esc(it.variant_title||"")+(it.properties&&it.properties["التوفر"]==="حسب الطلب"?" · حسب الطلب":"")+'</div>':t.color?'<div class="di-color">اللون: '+esc(t.color)+'</div>':'')+
+      (fragrance?'<div class="di-color">الحجم: '+esc(it.variant_title||"")+'</div>':t.color?'<div class="di-color">اللون: '+esc(t.color)+'</div>':'')+
       (eng?'<div class="di-eng" data-preserve-digits>الحفر: «'+esc(eng)+'»</div>':'')+designDetails(it)+cardDetails(it)+
       '<div class="d-row"><span class="qty">'+
       '<button data-dec="'+idx+'" aria-label="إنقاص">−</button><b>'+digits(it.quantity)+'</b><button data-inc="'+idx+'" aria-label="زيادة">+</button>'+
@@ -331,31 +332,59 @@ function initShortAddress(form){
   var status=form.querySelector("#calapres-address-status,#drawer-address-status");
   var checkout=form.querySelector('button[name="checkout"]');
   if(!input||!status||!checkout)return;
-  var savedForSubmission=false;
+  var corrections=document.createElement("div");
+  corrections.dir="ltr";
+  corrections.setAttribute("role","group");
+  corrections.setAttribute("aria-label","اختر الحرف الزائد لحذفه");
+  corrections.style.cssText="display:none;gap:5px;justify-content:center;margin:4px 0 10px";
+  status.after(corrections);
+  var originalLabel=checkout.textContent;
   var hint=status.textContent;
   function normalize(value){
     return value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g,function(digit){
       return String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(digit)%10);
-    }).replace(/[\s\u200e\u200f\u061c]+/g,"").replace(/[a-z]/g,function(letter){return letter.toUpperCase()});
+    }).replace(/[\s\u200e\u200f\u061c\u200b\u2010\u2011-]+/g,"").replace(/[a-z]/g,function(letter){return letter.toUpperCase()});
   }
   function showError(text){
     input.setAttribute("aria-invalid","true");
     status.textContent=text;
   }
+  function offerCorrection(code){
+    showError("اضغط الحرف الزائد لحذفه");
+    corrections.style.display="flex";
+    code.slice(0,5).split("").forEach(function(letter,index){
+      var key=document.createElement("button");
+      key.type="button";
+      key.textContent=letter;
+      key.setAttribute("aria-label","حذف الحرف "+letter+" في الموضع "+(index+1));
+      key.style.cssText="font:500 17px/1 sans-serif;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;min-height:44px;flex:0 1 48px;min-width:0;padding:0";
+      key.addEventListener("click",function(){
+        if(input.value!==code||checkingOut)return;
+        input.value=code.slice(0,index)+code.slice(index+1);
+        input.setAttribute("data-edited","");
+        validate(false);
+        if(input.value.length===8){input.blur();checkout.focus({preventScroll:true})}
+        else input.focus();
+      });
+      corrections.appendChild(key);
+    });
+  }
   function validate(final){
     var code=normalize(input.value);
+    corrections.replaceChildren();
+    corrections.style.display="none";
     if(input.value!==code){
       var caret=normalize(input.value.slice(0,input.selectionStart)).length;
       input.value=code;
       input.setSelectionRange(caret,caret);
     }
-    if(/^[A-Z]{5}/.test(code))showError("كتبت أكثر من ٤ أحرف. راجع الحروف قبل الأرقام.");
+    if(/^[A-Z]{5}[0-9]{0,4}$/.test(code))offerCorrection(code);
     else if(/^[A-Z]{4}[0-9]{5}/.test(code))showError("رقم المبنى من ٤ أرقام فقط.");
-    else if(!/^(?:[A-Z]{0,4}|[A-Z]{4}[0-9]{1,4})$/.test(code))showError("اكتب ٤ أحرف إنجليزية ثم ٤ أرقام، مثل ABCD1234.");
+    else if(!/^(?:[A-Z]{0,4}|[A-Z]{4}[0-9]{1,4})$/.test(code))showError("أدخل ٤ أحرف إنجليزية ثم ٤ أرقام.");
     else if(final&&code.length!==8)showError(code?"أكمل الرمز إلى ٤ أحرف و٤ أرقام.":"أدخل عنوانك الوطني المختصر للمتابعة.");
     else{
       input.removeAttribute("aria-invalid");
-      status.textContent=hint;
+      status.textContent=code.length===8?"":code.length>=4?"أكمل أرقام المبنى الأربعة":hint;
       return true;
     }
     return false;
@@ -364,37 +393,23 @@ function initShortAddress(form){
     input.setAttribute("data-edited","");
     if(!event.isComposing)validate(false);
   });
+  input.addEventListener("compositionend",function(){validate(false)});
   input.addEventListener("address-reset",function(){validate(false)});
-  form.addEventListener("submit",async function(event){
-    if(savedForSubmission||(event.submitter&&event.submitter!==checkout))return;
-    event.preventDefault();
-    if(checkingOut)return;
-    if(busy){status.textContent="انتظر حتى يكتمل تحديث السلة ثم تابع.";return}
-    if(!validate(true)){input.focus();return}
-    var code=input.value;
-    var route=(window.Shopify&&window.Shopify.routes&&window.Shopify.routes.root)||"/";
+  // Shopify saves the form attributes and enters checkout in the same POST.
+  form.addEventListener("submit",function(event){
+    if(event.submitter&&event.submitter!==checkout)return;
+    if(checkingOut||event.defaultPrevented){event.preventDefault();return}
+    if(busy){event.preventDefault();status.textContent="انتظر حتى يكتمل تحديث السلة ثم تابع.";return}
+    if(!validate(true)){event.preventDefault();input.focus();return}
     checkingOut=true;
-    checkout.disabled=true;
-    status.textContent="جارٍ حفظ رمز العنوان…";
-    try{
-      var updated=await request(route+"cart/update.js",{attributes:{calapres_short_address:code}});
-      if(!updated.attributes||updated.attributes.calapres_short_address!==code){
-        throw new Error("Cart attribute did not persist");
-      }
-      if(input.value!==code){
-        status.textContent="تغيّر الرمز. اضغط زر الدفع مرة أخرى لحفظه.";
-        return;
-      }
-      status.textContent="";
-      checkout.disabled=false;
-      savedForSubmission=true;
-      try{form.requestSubmit(checkout)}finally{savedForSubmission=false}
-    }catch(error){
-      status.textContent="تعذّر حفظ رمز العنوان. حاول مرة أخرى قبل المتابعة.";
-    }finally{
-      checkingOut=false;
-      checkout.disabled=false;
-    }
+    checkout.setAttribute("aria-busy","true");
+    checkout.textContent="جارٍ فتح الدفع…";
+  });
+  window.addEventListener("pageshow",function(){
+    checkingOut=false;
+    checkout.removeAttribute("aria-busy");
+    checkout.textContent=originalLabel;
+    validate(false);
   });
   checkout.formNoValidate=true;
 }

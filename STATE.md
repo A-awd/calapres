@@ -1,3 +1,7 @@
+## 2026-12-18 — Short address and fragrance checkout
+
+Removed the sourcing notice on product and collection pages, the corresponding property on new lines and the label in both cart views. No pricing, inventory or fulfillment change. A fifth letter can be removed by selecting it. The normal Shopify cart POST saves the code while entering checkout. Verified on the published store with a fragrance and separately with two burners. The address code persisted on the cart but did not prefill address1 at checkout. Keep shipping verification in place. No order or payment.
+
 ## 2026-12-18 — Fragrances available to order
 
 Owner approved the per-size display, five previously unpriced sizes and ordering all 15 variants. Verified the eight edited files against the active Shopify theme before publishing. The inventory policy allows orders while stock remains zero. Product pages disclose sourcing before dispatch. No other prices changed. Cloud run 63286 confirmed all 15 variants priced and orderable. Chromium checked all sizes on the storefront, both Coromandel selections without a reload and a real Gris Dior test cart through the cart page. No order, payment or shipment. See decision 0058. Next verify the scheduled 03:00 Riyadh collection and fulfilment readiness. Verify the actual shop domain before writes.

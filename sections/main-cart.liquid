@@ -48,7 +48,7 @@
         <div class="di-info">
           <h4><a href="{{ item.url }}">{{ ci_name }}</a></h4>
           {%- if ci_prefix == 'CAL-FR-' -%}
-          <div class="di-color">الحجم: {{ item.variant.title | escape }}{% if item.properties['التوفر'] == 'حسب الطلب' %} · حسب الطلب{% endif %}</div>
+          <div class="di-color">الحجم: {{ item.variant.title | escape }}</div>
           {%- elsif ci_color != blank -%}
           <div class="di-color">اللون: {{ ci_color }}</div>
           {%- endif -%}

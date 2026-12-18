@@ -124,10 +124,6 @@
           {% form 'product', product, id: 'maisonBottleForm', data-product-form: 'fragrance' %}
             <input type="hidden" name="id" value="{{ current.id }}">
             <input type="hidden" name="return_to" value="{{ routes.cart_url | escape }}">
-            {%- if current.inventory_quantity <= 0 -%}
-              <p class="md-stock">متاح حسب الطلب، ويحتاج إلى التوريد قبل الشحن.</p>
-              <input type="hidden" name="properties[التوفر]" value="حسب الطلب">
-            {%- endif -%}
             <button class="md-buy" type="submit">أضف إلى السلة</button>
             <div role="status" data-product-status></div>
           {% endform %}
