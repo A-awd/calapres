@@ -170,6 +170,35 @@ class AddressMatch(unittest.TestCase):
         self.resolve.side_effect = lambda *_a, **_kw: BytesIO(json.dumps(self.data).encode())
         self.assertEqual(self.dispatch(key="new-fixture")["outcome"], "tracking_verified")
 
+    def test_quota_403_holds_until_provider_retry_and_rechecks_address(self):
+        self.resolve.side_effect = HTTPError("https://invalid.test", 403, "quota",
+                                             {"Retry-After": "5400"}, None)
+        self.assert_hold("spl_rate_limited")
+        self.time.return_value += 5399
+        self.assert_hold("spl_rate_limited", number=2)
+        self.resolve.assert_called_once()
+        self.time.return_value += 2
+        self.resolve.side_effect = lambda *_a, **_kw: BytesIO(json.dumps(self.data).encode())
+        self.assertEqual(self.dispatch()["outcome"], "tracking_verified")
+        self.assertEqual(self.resolve.call_count, 2)
+        self._json_post.assert_called_once()
+
+    def test_denial_does_not_retry_for_untrusted_interval(self):
+        self.resolve.side_effect = HTTPError("https://invalid.test", 403, "denied",
+                                             {"Retry-After": "invalid"}, None)
+        self.assert_hold("spl_access_denied")
+        self.time.return_value += 3600
+        self.assert_hold("spl_access_denied", number=2)
+        self.resolve.assert_called_once()
+
+    def test_429_respects_longer_server_delay(self):
+        self.resolve.side_effect = HTTPError("https://invalid.test", 429, "quota",
+                                             {"Retry-After": "7200"}, None)
+        self.assert_hold("spl_rate_limited")
+        self.time.return_value += 7199
+        self.assert_hold("spl_rate_limited", number=2)
+        self.resolve.assert_called_once()
+
     def test_bad_request_stops_retries_for_unchanged_address(self):
         self.resolve.side_effect = HTTPError("https://invalid.test", 400, "rejected", {}, None)
         self.assert_hold("spl_request_rejected")

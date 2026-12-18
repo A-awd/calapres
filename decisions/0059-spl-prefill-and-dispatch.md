@@ -45,3 +45,12 @@ and use Shopify theme check. Repeat signed positive, negative, manual fallback, 
 destination and duplicate prevention checks against the final deployment. Do not create
 a real shipment to prove readiness. Verify the first legitimate eligible order using
 the carrier receipt and the matching tracking record in Shopify.
+
+## Retry behavior confirmed 18 December 2026
+
+[SPL response codes](https://api.address.gov.sa/addressgeocode) and the
+[Azure API Management quota policy](https://learn.microsoft.com/en-us/azure/api-management/quota-policy)
+identify 403 as a possible quota response. When a 403 includes a numeric Retry-After
+interval, defer all lookups for at least that interval. Also respect longer intervals on
+429 or 503. A 401 or a 403 without a valid interval remains blocked until a credential
+change. In every case, a fresh successful destination check is required before dispatch.

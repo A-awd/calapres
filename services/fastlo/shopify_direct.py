@@ -169,7 +169,7 @@ def _address_matches(order, code, address, building, city):
     return detailed == [expected]
 
 
-def spl_lookup(code, key, order=None, validated=None):
+def spl_lookup(code, key, order=None, validated=None, *, retry_policy=None):
     if not key:
         return "spl_key_missing"
     if not isinstance(code, str) or not re.fullmatch(r"[A-Z]{4}[0-9]{4}", code):
@@ -183,6 +183,15 @@ def spl_lookup(code, key, order=None, validated=None):
         with build_opener(NoRedirect()).open(request, timeout=8) as response:
             result = json.load(response)
     except HTTPError as error:
+        # Azure APIM uses 403 with a retry interval when a quota is exhausted.
+        # No other denial may unlock the gate without a credential change.
+        if error.code in (403, 429, 503):
+            interval = str((error.headers or {}).get("Retry-After", "")).strip()
+            if re.fullmatch(r"[0-9]{1,9}", interval):
+                if retry_policy is not None:
+                    retry_policy["seconds"] = int(interval)
+                if error.code == 403:
+                    return "spl_rate_limited"
         if error.code in (401, 403):
             return "spl_access_denied"
         if error.code in (400, 422):
@@ -278,13 +287,15 @@ def limited_lookup(directory, code, key, *, order=None, validated=None, visitor=
         state["calls"] += 1
         state.update(key_id=key_id, retry_at=time() + 5, reason="spl_cooldown")
         _save_hold(gate, state)
-        result = spl_lookup(code, key, order, validated)
+        retry_policy = {}
+        result = spl_lookup(code, key, order, validated, retry_policy=retry_policy)
         cooldown = dict(state, retry_at=time() + 5, failures=0)
         if result == "spl_access_denied":
             cooldown.update(reason=result, retry_at=None)
         elif result in ("spl_rate_limited", "spl_unavailable"):
             attempts = state.get("failures", 0) + 1
             delay = (300, 3600, 86400)[min(attempts - 1, 2)]
+            delay = max(delay, retry_policy.get("seconds", 0))
             cooldown.update(reason=result, retry_at=time() + delay, failures=attempts)
         _save_hold(gate, cooldown)
         return result

@@ -1,3 +1,27 @@
+## 2026-12-18 — Authenticated SPL check and Fastlo testing receipt
+
+Both official developer portals were authenticated as Calapres. The Development link
+returned the product list with no subscription action. Profile had no subscriptions.
+Wait for the API details page to settle before reading it. The initial missing-API
+message cleared and the short address console required a subscription key. There is
+no verified key to install. No further password handoff is pending.
+
+The private preview passed at 393px and 1440px with a public sample, simulated SPL and
+isolated real Shopify carts. Both checkouts received the expected address, retained the
+short code and displayed Fastlo. The live store continues directly to native checkout.
+The checked shipping app lacks write_app_proxy. No production proxy or prefill release.
+
+The installed sweep ran against a synthetic order, simulated SPL and a test-only Fastlo
+transport. One testing label was received and its tracking and reference matched the PDF.
+Readback confirmed the receiver and reference. Two repeat checks produced no additional
+label. No live fulfillment, production waybill, payment or customer message. Provider
+cooldown handling was then updated with a rollback. All 32 isolated tests passed using
+the installed worker. The next live poll was connected with no ready orders and no SPL key.
+
+Next follow [0059](decisions/0059-spl-prefill-and-dispatch.md) when the self-service
+subscription control or an active key is available. Keep the final SPL check in force.
+Do not rotate authentication or switch another store's connection.
+
 ## 2026-12-18 — SPL address prefill and Fastlo safeguards
 
 [Decision 0059](decisions/0059-spl-prefill-and-dispatch.md). The installed direct worker now
