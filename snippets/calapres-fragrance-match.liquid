@@ -1,0 +1,9 @@
+{%- comment -%}Keep the same two checks in the Ajax cart's splitTitle.{%- endcomment -%}
+{%- liquid
+  if item_product.type == 'عطور' or item_product.type == 'عطور الشعر'
+    assign prefix = item_variant.sku | slice: 0, 7
+    if prefix == 'CAL-FR-'
+      echo 'yes'
+    endif
+  endif
+-%}

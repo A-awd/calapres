@@ -14,12 +14,16 @@
       <a class="link-arrow" href="{{ routes.all_products_collection_url }}">تصفّح المتجر <span>←</span></a>
     </div>
     {%- else -%}
-    <form action="{{ routes.cart_url }}" method="post" novalidate>
+    <form action="{{ routes.cart_url }}" method="post" data-calapres-address-cart>
       {%- for item in cart.items -%}
       {%- liquid
         assign ci_parts = item.product.title | split: '—'
         assign ci_name = ci_parts | first | strip
         assign ci_color = ''
+        assign ci_prefix = item.sku | slice: 0, 7
+        if ci_prefix == 'CAL-FR-'
+          assign ci_name = ci_name | replace: 'غري ديور', 'جريس ديور'
+        endif
         # Each colour is its own product; variant titles describe personalization, never colour.
         if ci_parts.size > 1
           assign ci_color = ci_parts | last | strip
@@ -29,11 +33,23 @@
       -%}
       <div class="d-item">
         {%- if item.image -%}
-        <img src="{{ item.image | image_url: width: 144 }}" alt="{{ item.title | escape }}" width="144" height="144">
+        {%- assign cart_handle = item.product.handle | url_decode -%}
+        {%- assign cart_still = item.image | image_url: width: 144 -%}
+        {%- case cart_handle -%}
+          {%- when 'مبخرة-كالابريز-الفاخرة-الأبيض' -%}
+            {%- assign cart_still = 'Calapres-Studio-261217-white.png' | file_url -%}
+          {%- when 'مبخرة-كالابريز-الفاخرة-الرمادي' -%}
+            {%- assign cart_still = 'Calapres-Studio-261217-gray.png' | file_url -%}
+          {%- when 'مبخرة-كالابريز-الفاخرة-البيج' -%}
+            {%- assign cart_still = 'Calapres-Studio-261217-beige.png' | file_url -%}
+        {%- endcase -%}
+        <img src="{{ cart_still | escape }}" data-still="{{ cart_still | escape }}" data-studio-handle="{{ cart_handle | escape }}" alt="{{ item.title | escape }}" width="144" height="144">
         {%- endif -%}
         <div class="di-info">
           <h4><a href="{{ item.url }}">{{ ci_name }}</a></h4>
-          {%- if ci_color != blank -%}
+          {%- if ci_prefix == 'CAL-FR-' -%}
+          <div class="di-color">الحجم: {{ item.variant.title | escape }}{% if item.properties['التوفر'] == 'حسب الطلب' %} · حسب الطلب{% endif %}</div>
+          {%- elsif ci_color != blank -%}
           <div class="di-color">اللون: {{ ci_color }}</div>
           {%- endif -%}
           {%- assign ci_eng = item.properties['نص الحفر'] -%}
@@ -66,26 +82,37 @@
             <span class="qty">
               <input type="number" name="updates[]" value="{{ item.quantity }}" min="0" lang="en" dir="ltr" aria-label="الكمية">
             </span>
-            <span class="di-price">{% render 'price-sar', cents: item.final_line_price %}</span>
+            <span class="di-price">{% render 'calapres-price', cents: item.final_line_price %}</span>
           </div>
           <a class="di-remove" href="{{ item.url_to_remove }}">إزالة</a>
         </div>
       </div>
       {%- endfor -%}
-      <div class="cart-total"><span>الإجمالي</span><b>{% render 'price-sar', cents: cart.total_price %}</b></div>
-      <a
-        class="national-address-help"
-        href="https://wa.me/966112898888?text=%D8%A7%D9%84%D8%B9%D9%86%D9%88%D8%A7%D9%86%20%D8%A7%D9%84%D9%88%D8%B7%D9%86%D9%8A"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="معرفة العنوان الوطني المختصر عبر واتساب سبل"
-      >
-        <span class="national-address-help__message">لتسهيل شحنتك، أضف عنوانك المختصر في صفحة الدفع.</span>
-        <strong class="national-address-help__action">لا تعرف عنوانك المختصر؟ اعرفه عبر واتساب سبل ↗</strong>
-      </a>
+      <div class="cart-total"><span>الإجمالي</span><b>{% render 'calapres-price', cents: cart.total_price %}</b></div>
+      <div class="national-address-help" style="flex-direction:column;align-items:stretch;gap:8px">
+        <label for="calapres-address"><strong>العنوان الوطني المختصر</strong></label>
+        <input
+          id="calapres-address"
+          name="attributes[calapres_short_address]"
+          value="{{ cart.attributes.calapres_short_address | escape }}"
+          required
+          pattern="[A-Za-z]{4}[0-9]{4}"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          dir="ltr"
+          lang="en"
+          placeholder="ABCD1234"
+          aria-describedby="calapres-address-help calapres-address-status"
+          style="width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid currentColor;border-radius:6px;font:inherit;font-size:max(1em,16px)"
+        >
+        <span id="calapres-address-help">أربعة أحرف إنجليزية ثم أربعة أرقام، مثل <bdi>ABCD1234</bdi>.</span>
+        <span id="calapres-address-status" role="status" aria-live="polite"></span>
+        <a href="https://splonline.com.sa/ar/national-address-1/" target="_blank" rel="noopener noreferrer">معرفة عنواني الوطني ↗</a>
+      </div>
       <div class="cart-actions">
-        <button class="btn-dark" type="submit" name="update">تحديث السلّة</button>
-        <button class="btn-dark" type="submit" name="checkout">إتمام الطلب</button>
+        <button class="btn-dark" type="submit" name="checkout">المتابعة للدفع</button>
+        <button class="btn-dark" type="submit" name="update" formnovalidate style="background:transparent;color:inherit;border:1px solid currentColor">تحديث الكمية</button>
       </div>
     </form>
     {%- endif -%}

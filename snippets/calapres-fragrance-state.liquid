@@ -1,0 +1,14 @@
+{%- liquid
+  assign prefix = bottle.sku | slice: 0, 7
+  if prefix != 'CAL-FR-' or bottle.price <= 0 or product.tags contains 'تسعير معلّق' or product.tags contains 'تسعير معلق'
+    echo 'hidden'
+  elsif bottle.sku == 'CAL-FR-003-050' and product.tags contains 'سعر مرجعي لعرض نافد'
+    echo 'hidden'
+  elsif bottle.available and bottle.inventory_policy == 'continue'
+    echo 'sell'
+  elsif bottle.available and bottle.inventory_quantity > 0
+    echo 'sell'
+  else
+    echo 'display'
+  endif
+-%}

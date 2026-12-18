@@ -28,27 +28,65 @@ var fmt=H.fmt||function(n){return digits(n).replace(/\B(?=(\d{3})+(?!\d))/g,",")
 var esc=H.esc||function(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 var ENGRAVING_PROP="نص الحفر";
 
-var cart=null,busy=false;
+var cart=null,busy=false,checkingOut=false;
+var drawerInput=document.getElementById("drawer-address");
+var drawerCheckout=document.querySelector('#cartFoot button[name="checkout"]');
+function syncAddress(){
+  if(!drawerInput||!cart)return;
+  if(!cart.item_count){
+    drawerInput.value="";
+    drawerInput.removeAttribute("data-edited");
+    drawerInput.dispatchEvent(new Event("address-reset"));
+  }else if(!drawerInput.hasAttribute("data-edited")){
+    drawerInput.value=(cart.attributes&&cart.attributes.calapres_short_address)||"";
+  }
+}
 
-function money(cents){return fmt(Math.round(cents/100))}
+function money(cents){
+  if(cents%100===0)return fmt(cents/100);
+  return (cents/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ر.س";
+}
 
+function readCartResponse(response){
+  if(response.status===429)throw new Error("طلبات كثيرة خلال وقت قصير. انتظر قليلًا ثم حاول مرة أخرى.");
+  return response.json().catch(function(){
+    throw new Error("تعذّر تأكيد التحديث. راجع السلة قبل إعادة المحاولة.");
+  });
+}
 function request(url,payload){
   return fetch(url,{
     method:"POST",
     headers:{"Content-Type":"application/json","Accept":"application/json"},
     body:JSON.stringify(payload)
   }).then(function(r){
-    return r.json().then(function(data){
+    return readCartResponse(r).then(function(data){
       if(!r.ok){var e=new Error(data.description||data.message||"cart error");e.data=data;throw e}
       return data;
     });
   });
 }
 
+var cartVersion=0;
 function fetchCart(){
+  var version=++cartVersion;
   return fetch("/cart.js",{headers:{Accept:"application/json"}})
-    .then(function(r){return r.json()})
-    .then(function(c){cart=c;renderBadge();renderCart();return c});
+    .then(function(r){if(!r.ok)throw new Error("cart unavailable");return readCartResponse(r)})
+    .then(function(c){
+      if(!Array.isArray(c.items))throw new Error("cart unavailable");
+      if(version===cartVersion){cart=c;renderBadge();renderCart()}
+      return c;
+    });
+}
+function cartUnavailable(added){
+  var body=document.getElementById("cartBody"),foot=document.getElementById("cartFoot");
+  if(!body||!foot)return;
+  foot.style.display="none";
+  body.innerHTML='<div class="d-empty" role="status"><p>'+
+    (added?"تمت الإضافة. تعذّر عرض السلة هنا.":"تعذّر تحميل السلة الآن.")+
+    '</p><a class="link-arrow" href="/cart">عرض صفحة السلة</a></div>';
+}
+function refreshAfterAdd(){
+  return fetchCart().catch(function(){cartUnavailable(true)});
 }
 
 function renderBadge(){
@@ -69,6 +107,7 @@ function splitTitle(item){
 function renderCart(){
   var body=document.getElementById("cartBody"),foot=document.getElementById("cartFoot");
   if(!body||!foot||!cart)return;
+  syncAddress();
   var drawer=document.getElementById("drawer");
   var shopUrl=(drawer&&drawer.getAttribute("data-shop-url"))||"/collections/all";
   if(!cart.items.length){
@@ -77,12 +116,13 @@ function renderCart(){
   }
   var html="";
   cart.items.forEach(function(it,idx){
-    var t=splitTitle(it);
+    var t=splitTitle(it),fragrance=/^CAL-FR-/.test(it.sku||"");
+    if(fragrance)t.name=t.name.replace("غري ديور","جريس ديور");
     var eng=it.properties&&it.properties[ENGRAVING_PROP];
     html+='<div class="d-item">'+
-      (it.image?'<img src="'+esc(it.image)+'" alt="">':'')+
+      (it.image?'<img data-studio-handle="'+esc(it.handle||"")+'" data-still="'+esc(it.image)+'" alt="">':'')+
       '<div class="di-info"><h4>'+esc(t.name)+'</h4>'+
-      (t.color?'<div class="di-color">اللون: '+esc(t.color)+'</div>':'')+
+      (fragrance?'<div class="di-color">الحجم: '+esc(it.variant_title||"")+(it.properties&&it.properties["التوفر"]==="حسب الطلب"?" · حسب الطلب":"")+'</div>':t.color?'<div class="di-color">اللون: '+esc(t.color)+'</div>':'')+
       (eng?'<div class="di-eng" data-preserve-digits>الحفر: «'+esc(eng)+'»</div>':'')+designDetails(it)+cardDetails(it)+
       '<div class="d-row"><span class="qty">'+
       '<button data-dec="'+idx+'" aria-label="إنقاص">−</button><b>'+digits(it.quantity)+'</b><button data-inc="'+idx+'" aria-label="زيادة">+</button>'+
@@ -94,11 +134,15 @@ function renderCart(){
   document.getElementById("cartTotal").textContent=money(cart.total_price);
 }
 
-function openCart(){
+function openCart(alreadyLoaded){
   var d=document.getElementById("drawer"),s=document.getElementById("scrim");
   if(!d||!s)return;
   d.classList.add("open");s.classList.add("show");document.body.style.overflow="hidden";
-  fetchCart();
+  if(alreadyLoaded!==true){
+    var body=document.getElementById("cartBody");
+    if(body&&!body.children.length)body.textContent="جارٍ تحميل السلة…";
+    fetchCart().catch(function(){cartUnavailable(false)});
+  }
 }
 function closeCart(){
   var d=document.getElementById("drawer"),s=document.getElementById("scrim");
@@ -108,23 +152,25 @@ function closeCart(){
 window.openCart=openCart;window.closeCart=closeCart;
 
 function addToCart(id,properties){
-  if(busy)return;busy=true;
+  if(busy||checkingOut)return;busy=true;
   var payload={id:Number(id),quantity:1};
   if(properties&&Object.keys(properties).length)payload.properties=properties;
   request("/cart/add.js",payload)
-    .then(function(){return fetchCart()})
-    .then(function(){window.toast&&window.toast("أُضيفت إلى سلّتك")})
+    .then(refreshAfterAdd)
+    .then(function(){openCart(true)})
     .catch(function(e){window.toast&&window.toast(e.message||"تعذّرت الإضافة — حاول مرة أخرى")})
     .then(function(){busy=false});
 }
 window.addToCart=addToCart;
 
 function changeLine(line,quantity){
-  if(busy)return;busy=true;
+  if(busy||checkingOut)return;busy=true;
+  cartVersion++;
+  if(drawerCheckout)drawerCheckout.disabled=true;
   request("/cart/change.js",{line:line,quantity:quantity})
     .then(function(c){cart=c;renderBadge();renderCart()})
     .catch(function(e){window.toast&&window.toast(e.message||"تعذّر تحديث السلّة")})
-    .then(function(){busy=false});
+    .then(function(){busy=false;if(drawerCheckout)drawerCheckout.disabled=false});
 }
 
 document.addEventListener("click",function(e){
@@ -146,7 +192,6 @@ document.addEventListener("click",function(e){
     if(dec)changeLine(line,q-1);
     if(del)changeLine(line,0);
   }
-  if(t.closest("#checkoutBtn"))window.location.href="/checkout";
 });
 
 /* Cancel native submission before Shopify's form listener runs. The successful
@@ -239,7 +284,8 @@ function initDesignForm(){
   updateSelection();
 }
 function submitProduct(form){
-  if(busy||!form.reportValidity())return;
+  if(busy||checkingOut||!form.reportValidity())return;
+  var fragrance=form.getAttribute("data-product-form")==="fragrance";
   var payload=new FormData(form),status=form.querySelector("[data-product-status]");
   Array.from(payload.entries()).forEach(function(entry){
     if(entry[0].indexOf("properties[")!==0)return;
@@ -253,31 +299,107 @@ function submitProduct(form){
   var sticky=Array.from(document.querySelectorAll("[data-sticky-atc-submit]")),stickyDisabled=sticky.map(function(el){return el.disabled});
   busy=true;controls.forEach(function(el){el.disabled=true});sticky.forEach(function(el){el.disabled=true});
   form.setAttribute("aria-busy","true");
-  if(status)status.textContent=(hasDesign?"جارٍ رفع التصميم وإضافة المبخرة":"جارٍ إضافة المبخرة")+(card?" وكرت الإهداء…":"…");
+  if(status)status.textContent=fragrance?"جارٍ إضافة العطر…":(hasDesign?"جارٍ رفع التصميم وإضافة المبخرة":"جارٍ إضافة المبخرة")+(card?" وكرت الإهداء…":"…");
   var accepted=false;
   fetch("/cart/add.js",{method:"POST",headers:{"Accept":"application/json"},body:payload})
-    .then(function(response){return response.json().then(function(data){
+    .then(function(response){return readCartResponse(response).then(function(data){
       if(!response.ok)throw new Error(data.description||data.message||"تعذرت الإضافة.");
       accepted=true;
       if(hasDesign&&!(data.properties&&safeDesignUrl(data.properties["تصميم الحفر"]))){
         throw new Error("أُضيفت المبخرة، لكن تعذر تأكيد مرفق التصميم. راجع السلة قبل الدفع؛ لا تعِد الإضافة.");
       }
-      if(!card)return fetchCart();
-      return request("/cart/add.js",{items:[card]}).then(function(){cardAdded=true},function(){cardFailed=true}).then(fetchCart);
+      if(!card)return refreshAfterAdd();
+      return request("/cart/add.js",{items:[card]}).then(function(){cardAdded=true},function(){cardFailed=true}).then(refreshAfterAdd);
     })})
     .then(function(){
-      var message=cardFailed?"أُضيفت المبخرة، وتعذّرت إضافة كرت الإهداء. راجع السلة قبل الدفع.":"أُضيفت المبخرة"+(hasDesign?" مع التصميم المرفق":"")+(cardAdded?" وكرت الإهداء":"")+" إلى السلة.";
-      if(status)status.textContent=message;window.toast&&window.toast(cardFailed?"تعذّرت إضافة كرت الإهداء.":"أُضيفت إلى سلّتك");
+      var message=fragrance?"أُضيف العطر إلى السلة.":cardFailed?"أُضيفت المبخرة، وتعذّرت إضافة كرت الإهداء. راجع السلة قبل الدفع.":"أُضيفت المبخرة"+(hasDesign?" مع التصميم المرفق":"")+(cardAdded?" وكرت الإهداء":"")+" إلى السلة.";
+      if(status)status.textContent=message;
+      if(cardFailed){if(window.toast)window.toast("تعذّرت إضافة كرت الإهداء.");}
+      else openCart(true);
     })
     .catch(function(error){
       var message=error.message;
-      if(error instanceof TypeError)message=accepted?"أُضيفت المبخرة، وتعذر تحديث عرض السلة. افتح السلة قبل المحاولة مجددًا.":"تعذر تأكيد الإضافة. راجع السلة قبل المحاولة مجددًا.";
+      if(error instanceof TypeError)message=accepted?"تمت الإضافة، وتعذر تحديث عرض السلة. افتح السلة قبل المحاولة مجددًا.":"تعذر تأكيد الإضافة. راجع السلة قبل المحاولة مجددًا.";
       if(status)status.textContent=message;
       window.toast&&window.toast(message);
     })
     .then(function(){busy=false;form.removeAttribute("aria-busy");controls.forEach(function(el,i){el.disabled=disabled[i]});sticky.forEach(function(el,i){el.disabled=stickyDisabled[i]})});
 }
 
+function initShortAddress(form){
+  var input=form.querySelector('input[name="attributes[calapres_short_address]"]');
+  var status=form.querySelector("#calapres-address-status,#drawer-address-status");
+  var checkout=form.querySelector('button[name="checkout"]');
+  if(!input||!status||!checkout)return;
+  var savedForSubmission=false;
+  var hint=status.textContent;
+  function normalize(value){
+    return value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g,function(digit){
+      return String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(digit)%10);
+    }).replace(/[\s\u200e\u200f\u061c]+/g,"").replace(/[a-z]/g,function(letter){return letter.toUpperCase()});
+  }
+  function showError(text){
+    input.setAttribute("aria-invalid","true");
+    status.textContent=text;
+  }
+  function validate(final){
+    var code=normalize(input.value);
+    if(input.value!==code){
+      var caret=normalize(input.value.slice(0,input.selectionStart)).length;
+      input.value=code;
+      input.setSelectionRange(caret,caret);
+    }
+    if(/^[A-Z]{5}/.test(code))showError("كتبت أكثر من ٤ أحرف. راجع الحروف قبل الأرقام.");
+    else if(/^[A-Z]{4}[0-9]{5}/.test(code))showError("رقم المبنى من ٤ أرقام فقط.");
+    else if(!/^(?:[A-Z]{0,4}|[A-Z]{4}[0-9]{1,4})$/.test(code))showError("اكتب ٤ أحرف إنجليزية ثم ٤ أرقام، مثل ABCD1234.");
+    else if(final&&code.length!==8)showError(code?"أكمل الرمز إلى ٤ أحرف و٤ أرقام.":"أدخل عنوانك الوطني المختصر للمتابعة.");
+    else{
+      input.removeAttribute("aria-invalid");
+      status.textContent=hint;
+      return true;
+    }
+    return false;
+  }
+  input.addEventListener("input",function(event){
+    input.setAttribute("data-edited","");
+    if(!event.isComposing)validate(false);
+  });
+  input.addEventListener("address-reset",function(){validate(false)});
+  form.addEventListener("submit",async function(event){
+    if(savedForSubmission||(event.submitter&&event.submitter!==checkout))return;
+    event.preventDefault();
+    if(checkingOut)return;
+    if(busy){status.textContent="انتظر حتى يكتمل تحديث السلة ثم تابع.";return}
+    if(!validate(true)){input.focus();return}
+    var code=input.value;
+    var route=(window.Shopify&&window.Shopify.routes&&window.Shopify.routes.root)||"/";
+    checkingOut=true;
+    checkout.disabled=true;
+    status.textContent="جارٍ حفظ رمز العنوان…";
+    try{
+      var updated=await request(route+"cart/update.js",{attributes:{calapres_short_address:code}});
+      if(!updated.attributes||updated.attributes.calapres_short_address!==code){
+        throw new Error("Cart attribute did not persist");
+      }
+      if(input.value!==code){
+        status.textContent="تغيّر الرمز. اضغط زر الدفع مرة أخرى لحفظه.";
+        return;
+      }
+      status.textContent="";
+      checkout.disabled=false;
+      savedForSubmission=true;
+      try{form.requestSubmit(checkout)}finally{savedForSubmission=false}
+    }catch(error){
+      status.textContent="تعذّر حفظ رمز العنوان. حاول مرة أخرى قبل المتابعة.";
+    }finally{
+      checkingOut=false;
+      checkout.disabled=false;
+    }
+  });
+  checkout.formNoValidate=true;
+}
+
+document.querySelectorAll("[data-calapres-address-cart]").forEach(initShortAddress);
 initDesignForm();
-fetchCart();
+/* Liquid provides the header count. Load the full cart only when needed. */
 })();

@@ -30,6 +30,29 @@
 
 {%- elsif request.page_type == 'product' -%}
 {%- assign seo_variant = product.selected_or_first_available_variant -%}
+{%- capture seo_fragrance -%}
+  {%- render 'calapres-fragrance-match', item_product: product, item_variant: seo_variant -%}
+{%- endcapture -%}
+{%- liquid
+  assign seo_product_brand = seo_brand
+  assign seo_show_price = true
+  if seo_fragrance == 'yes'
+    assign seo_product_brand = product.vendor | strip
+    if product.tags contains 'تسعير معلّق' or product.tags contains 'تسعير معلق' or product.tags contains 'سعر مرجعي لعرض نافد'
+      assign seo_show_price = false
+    endif
+    # Match the product page's initial bottle. An explicit selection always wins.
+    if product.selected_variant == nil and seo_variant.price == 0
+      for bottle in product.variants
+        assign bottle_prefix = bottle.sku | slice: 0, 7
+        if bottle_prefix == 'CAL-FR-' and bottle.available and bottle.price > 0
+          assign seo_variant = bottle
+          break
+        endif
+      endfor
+    endif
+  endif
+-%}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -38,10 +61,12 @@
   "name": {{ page_title | default: product.title | json }},
   "url": {{ canonical_url | json }},
   "description": {{ product.description | strip_html | strip | json }},
+  {%- if seo_fragrance != 'yes' or seo_product_brand != blank -%}
   "brand": {
     "@type": "Brand",
-    "name": {{ seo_brand | json }}
+    "name": {{ seo_product_brand | json }}
   },
+  {%- endif -%}
   {%- if seo_variant.sku != blank -%}
   "sku": {{ seo_variant.sku | json }},
   {%- endif -%}
@@ -49,15 +74,16 @@
     {%- for seo_image in product.images limit: 8 -%}
       {{ seo_image | image_url: width: 1200 | prepend: 'https:' | json }}{%- unless forloop.last -%},{%- endunless -%}
     {%- endfor -%}
-  ],
+  ]{%- if seo_fragrance != 'yes' or seo_show_price and seo_variant.price > 0 -%},
   "offers": {
     "@type": "Offer",
     "url": {{ canonical_url | json }},
     "priceCurrency": {{ cart.currency.iso_code | default: shop.currency | json }},
     "price": {{ seo_variant.price | divided_by: 100.0 | json }},
-    "availability": "https://schema.org/{%- if seo_variant.available -%}InStock{%- else -%}OutOfStock{%- endif -%}",
+    "availability": "https://schema.org/{%- if seo_fragrance == 'yes' and seo_variant.available and seo_variant.inventory_quantity <= 0 -%}BackOrder{%- elsif seo_variant.available -%}InStock{%- else -%}OutOfStock{%- endif -%}",
     "itemCondition": "https://schema.org/NewCondition"
   }
+  {%- endif -%}
 }
 </script>
 <script type="application/ld+json">

@@ -1,0 +1,123 @@
+{%- if item != blank -%}
+  {%- liquid
+    assign parts = item.title | split: '—'
+    assign edition = parts | first | strip
+    assign latin = parts | last | strip
+    case item.vendor
+      when 'Chanel'
+        assign edition = edition | remove_first: 'شانيل '
+      when 'Dior'
+        assign edition = edition | remove_first: 'ديور '
+      when 'Atelier des Ors'
+        assign edition = edition | remove_first: 'أتيليه دي أور '
+      when 'Parfums de Marly'
+        assign edition = edition | remove_first: 'بارفان دو مارلي '
+      when 'Yves Saint Laurent'
+        assign edition = edition | remove_first: 'إيف سان لوران '
+      when "Penhaligon's"
+        assign edition = edition | remove_first: 'بنهاليغونز '
+      when 'Caron'
+        assign edition = edition | remove_first: 'كارون '
+    endcase
+
+    for tag in item.tags
+      case tag
+        when 'زهور بيضاء', 'زهري بودري', 'ورد وقهوة'
+          assign family = 'floral'
+        when 'شيبر زهري', 'زهري مسكي', 'زهري فاكهي'
+          assign family = 'floral fresh'
+        when 'خشبي عنبري', 'جلدي دخاني'
+          assign family = 'woody amber'
+        when 'خشبي متبّل', 'خشبي فاكهي'
+          assign family = 'woody'
+        when 'ورد خشبي'
+          assign family = 'floral woody'
+        when 'جلدي عنبري', 'فاكهي متبّل', 'فانيليا متبّلة'
+          assign family = 'amber'
+      endcase
+    endfor
+
+    assign ready_to_ship = false
+    assign stocked = nil
+    assign priced = nil
+    for bottle in item.variants
+      assign prefix = bottle.sku | slice: 0, 7
+      unless prefix == 'CAL-FR-'
+        continue
+      endunless
+      capture state
+        render 'calapres-fragrance-state', product: item, bottle: bottle
+      endcapture
+      assign state = state | strip
+      if state == 'sell'
+        if bottle.inventory_quantity > 0
+          assign ready_to_ship = true
+        endif
+        if stocked == nil or bottle.price < stocked
+          assign stocked = bottle.price
+        endif
+      elsif state == 'display'
+        if priced == nil or bottle.price < priced
+          assign priced = bottle.price
+        endif
+      endif
+    endfor
+    assign amount = stocked | default: priced
+    assign photo = item.featured_image
+    unless photo
+      case item.handle
+        when 'penhaligons-halfeti'
+          assign photo = images['calapres-studio-halfeti-261217.webp']
+        when 'penhaligons-halfeti-leather'
+          assign photo = images['calapres-studio-halfeti-leather-261217.webp']
+        when 'penhaligons-empressa'
+          assign photo = images['calapres-studio-empressa-261217.webp']
+      endcase
+    endunless
+  -%}
+  <article class="maison-card" data-handle="{{ item.handle | escape }}" data-family="{{ family }}"
+    data-house="{{ item.vendor | handleize }}"{% if amount %} data-price="{{ amount }}"{% endif %}>
+    <a href="{{ item.url | escape }}" class="maison-card__link">
+      <div class="maison-card__photo">
+        {%- if photo -%}
+          <img src="{{ photo | image_url: width: 720 | escape }}"
+            srcset="{{ photo | image_url: width: 360 | escape }} 360w, {{ photo | image_url: width: 540 | escape }} 540w, {{ photo | image_url: width: 720 | escape }} 720w, {{ photo | image_url: width: 960 | escape }} 960w"
+            sizes="(max-width: 639px) 45vw, (max-width: 959px) 30vw, 22vw"
+            width="720" height="720" loading="{% if eager %}eager{% else %}lazy{% endif %}"
+            alt="{{ latin | escape }}" dir="ltr">
+        {%- else -%}
+          <div class="maison-card__type" dir="ltr" lang="en">
+            <span>{{ item.vendor | escape }}</span>
+            <em>{{ latin | escape }}</em>
+          </div>
+        {%- endif -%}
+      </div>
+      <span class="maison-card__house" dir="ltr" lang="en">{{ item.vendor | escape }}</span>
+      <h3>{{ edition | escape }}</h3>
+      <div class="maison-card__facts">
+        {%- for bottle in item.variants -%}
+          {%- assign prefix = bottle.sku | slice: 0, 7 -%}
+          {%- if prefix != 'CAL-FR-' -%}{%- continue -%}{%- endif -%}
+          {%- capture price_state -%}{% render 'calapres-fragrance-state', product: item, bottle: bottle %}{%- endcapture -%}
+          <div class="maison-card__size">
+            {%- unless item.has_only_default_variant -%}<bdi>{{ bottle.title | escape }}</bdi>{%- endunless -%}
+            {%- if price_state == 'sell' or price_state == 'display' -%}
+              <strong><bdi dir="rtl">{% render 'calapres-price', cents: bottle.price %}</bdi></strong>
+            {%- else -%}
+              <span class="maison-card__pending">السعر غير متاح</span>
+            {%- endif -%}
+          </div>
+        {%- endfor -%}
+      </div>
+      {%- unless ready_to_ship -%}
+        <span class="maison-card__status">{% if stocked %}متاح حسب الطلب{% else %}غير متوفر حاليًا{% endif %}</span>
+      {%- endunless -%}
+    </a>
+    <button type="button" class="maison-card__heart" data-save-perfume="{{ item.handle | escape }}"
+      aria-label="حفظ {{ edition | escape }} في المفضلة" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20.5 4 12.7C-2.1 6.6 6.1-.9 12 5.8 17.9-.9 26.1 6.6 20 12.7Z"/>
+      </svg>
+    </button>
+  </article>
+{%- endif -%}

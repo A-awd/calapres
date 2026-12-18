@@ -1,3 +1,7 @@
+## 2026-12-18 — Fragrances available to order
+
+Owner approved the per-size display, five previously unpriced sizes and ordering all 15 variants. Verified the eight edited files against the active Shopify theme before publishing. The inventory policy allows orders while stock remains zero. Product pages disclose sourcing before dispatch. No other prices changed. Cloud run 63286 confirmed all 15 variants priced and orderable. Chromium checked all sizes on the storefront, both Coromandel selections without a reload and a real Gris Dior test cart through the cart page. No order, payment or shipment. See decision 0058. Next verify the scheduled 03:00 Riyadh collection and fulfilment readiness. Verify the actual shop domain before writes.
+
 ## 2026-12-17 - Calapres
 
 [Decisions, trials and continuation](docs/handoffs/2026-12-17-continuity.md) - 30 brands, 52 records, 49 sources. No verified wholesale onboarding. Check agency scope from public evidence only. No outreach, repricing, release or address-check bypass.
