@@ -1,3 +1,17 @@
+## 2026-12-18 — Fastlo checkout address and SPL gate
+
+The direct worker now reads a single unambiguous short code from either Shopify delivery
+address line or the legacy attribute. Malformed legacy attributes and conflicts remain on
+hold. The worker still requires prepayment, explicit readiness, approved rates, an eligible
+fulfillment and successful SPL verification before any live label. No parallel dispatch.
+The updated monitor was deployed with rollback. All nine isolated tests passed on the
+installed worker (run `python3 -B services/fastlo/test_checkout.py` with the existing worker
+directory on PYTHONPATH). The live rate check passed and a separate synthetic Fastlo
+testing request returned a tracking number and PDF. No live shipment or Shopify write.
+The worker polls every ten seconds but has no SPL credential. Next verify the existing
+developer subscription, test a public sample before installing a working key and check
+the worker again. No production end-to-end success has been demonstrated.
+
 ## 2026-12-18 — Address entry only at checkout
 
 The owner chose one address entry at Shopify checkout. The published drawer and full cart now use a single native checkout POST without an address prompt or a separate address save. This supersedes the cart code requirement below. Keep the existing pre-shipment address verification. Confirmed the delivery fields on the live checkout from the drawer with two burners and from the full cart with a fragrance at mobile and desktop widths. No order or payment.
