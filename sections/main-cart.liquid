@@ -14,7 +14,7 @@
       <a class="link-arrow" href="{{ routes.all_products_collection_url }}">تصفّح المتجر <span>←</span></a>
     </div>
     {%- else -%}
-    <form action="{{ routes.cart_url }}" method="post" data-calapres-address-cart>
+    <form action="{{ routes.cart_url }}" method="post" data-calapres-cart>
       {%- for item in cart.items -%}
       {%- liquid
         assign ci_parts = item.product.title | split: '—'
@@ -89,29 +89,8 @@
       </div>
       {%- endfor -%}
       <div class="cart-total"><span>الإجمالي</span><b>{% render 'calapres-price', cents: cart.total_price %}</b></div>
-      <div class="national-address-help" style="flex-direction:column;align-items:stretch;gap:8px">
-        <label for="calapres-address"><strong>العنوان الوطني المختصر</strong></label>
-        <input
-          id="calapres-address"
-          name="attributes[calapres_short_address]"
-          value="{{ cart.attributes.calapres_short_address | escape }}"
-          required
-          pattern="[A-Za-z]{4}[0-9]{4}"
-          autocomplete="off"
-          autocapitalize="characters"
-          spellcheck="false"
-          dir="ltr"
-          lang="en"
-          placeholder="ABCD1234"
-          aria-describedby="calapres-address-help calapres-address-status"
-          style="width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid currentColor;border-radius:6px;font:inherit;font-size:max(1em,16px)"
-        >
-        <span id="calapres-address-help">أربعة أحرف إنجليزية ثم أربعة أرقام، مثل <bdi>ABCD1234</bdi>.</span>
-        <span id="calapres-address-status" role="status" aria-live="polite"></span>
-        <a href="https://splonline.com.sa/ar/national-address-1/" target="_blank" rel="noopener noreferrer">معرفة عنواني الوطني ↗</a>
-      </div>
       <div class="cart-actions">
-        <button class="btn-dark" type="submit" name="checkout">المتابعة للدفع</button>
+        <button class="btn-dark" type="submit" name="checkout">إتمام الشراء</button>
         <button class="btn-dark" type="submit" name="update" formnovalidate style="background:transparent;color:inherit;border:1px solid currentColor">تحديث الكمية</button>
       </div>
     </form>

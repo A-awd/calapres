@@ -1,3 +1,7 @@
+## 2026-12-18 — Address entry only at checkout
+
+The owner chose one address entry at Shopify checkout. The published drawer and full cart now use a single native checkout POST without an address prompt or a separate address save. This supersedes the cart code requirement below. Keep the existing pre-shipment address verification. Confirmed the delivery fields on the live checkout from the drawer with two burners and from the full cart with a fragrance at mobile and desktop widths. No order or payment.
+
 ## 2026-12-18 — Short address and fragrance checkout
 
 Removed the sourcing notice on product and collection pages, the corresponding property on new lines and the label in both cart views. No pricing, inventory or fulfillment change. A fifth letter can be removed by selecting it. The normal Shopify cart POST saves the code while entering checkout. Verified on the published store with a fragrance and separately with two burners. The address code persisted on the cart but did not prefill address1 at checkout. Keep shipping verification in place. No order or payment.
