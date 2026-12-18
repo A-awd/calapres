@@ -1,3 +1,20 @@
+## 2026-12-18 — Read-only Shopify address evidence
+
+The existing free app can write a structured address to Shopify. Its dashboard shows
+a 25 Saudi-order monthly limit and says functions pause at the limit. Capture by
+shipping address is unselected. No configuration, billing, theme or shipment change.
+
+The standalone reader in services/fastlo/onwan_evidence.py matched the app's attributed
+address and code writes on a cancelled archived example. It rejects a tag alone,
+another app, missing fields, mismatched destinations and changed order versions.
+Use only the pinned app ID from the independently identified historical event.
+Five new offline tests passed. No new order, carrier test, outreach or live label.
+This evidence establishes a prior Shopify write, not a fresh direct SPL response.
+
+Keep the existing dispatch guard. The owner asked about free usage. Replacing the
+direct lookup with the existing free app's evidence requires a decision. No upgrade
+or new subscription. Do not dispatch a historical fixture or re-run earlier experiments.
+
 ## 2026-12-18 — Authenticated SPL check and Fastlo testing receipt
 
 Both official developer portals were authenticated as Calapres. The Development link
