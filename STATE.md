@@ -1,3 +1,22 @@
+## 2026-12-18 — SPL address prefill and Fastlo safeguards
+
+[Decision 0059](decisions/0059-spl-prefill-and-dispatch.md). The installed direct worker now
+checks the final address and order again, with rollback available. All 29 isolated Python tests
+passed against the installed dispatch code. The live rate check passed. The poll was connected,
+with no ready orders and no SPL key. No production label was created.
+
+The prefill theme and proxy remain unpublished. The signed-in SPL account showed no subscription
+and no working Development activation control. The alternate portal still needs authentication.
+The shipping app lacks the proxy scope and no HTTPS endpoint is deployed. Leave checkout direct.
+In a private Chromium preview with a simulated SPL response, an isolated Shopify cart at 393px
+reached native checkout with the expected address and retained the code. At 1440px Shopify
+throttled cart reads. The separate manual fallback reached checkout with two items. All 30
+offline interactions across 320, 393 and 1440px passed. No purchase or customer contact.
+
+Next verify access to Development and the real successful and negative responses. Bind the
+tested key to the protected worker, recheck its status and deploy the signed route before
+enabling the theme. Recheck desktop prefill and the actual provider before release.
+
 ## 2026-12-18 — Fastlo checkout address and SPL gate
 
 The direct worker now reads a single unambiguous short code from either Shopify delivery

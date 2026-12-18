@@ -190,7 +190,7 @@ document.addEventListener("submit",function(e){
   submitProduct(form);
 },true);
 
-document.addEventListener("keydown",function(e){if(e.key==="Escape")closeCart()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!(addressDialog&&addressDialog.open))closeCart()});
 
 /* Paid engraving files travel with the selected variant as multipart FormData. */
 function safeDesignUrl(value){
@@ -313,8 +313,126 @@ function submitProduct(form){
     .then(function(){busy=false;form.removeAttribute("aria-busy");controls.forEach(function(el,i){el.disabled=disabled[i]});sticky.forEach(function(el,i){el.disabled=stickyDisabled[i]})});
 }
 
-// Leave delivery details to Shopify checkout. Keep the native checkout submitter
-// enabled so its name is included in the POST, even on the full quantity form.
+// A single short-code prompt serves both cart forms. No configured lookup
+// means regular one-click checkout. Credentials never enter the theme.
+var addressDialog=document.getElementById("calapres-ship"),addressForm=null,resuming=null;
+var lookup=null;
+if(addressDialog){
+  var codeField=addressDialog.querySelector("#calapres-code");
+  var addressError=addressDialog.querySelector("[data-address-error]");
+  var addressSkip=addressDialog.querySelector("[data-address-skip]");
+  var verifyButton=addressDialog.querySelector('[type="submit"]');
+  var verifyLabel=verifyButton.textContent;
+
+  var resetAddress=function(){
+    if(lookup)lookup.abort();
+    lookup=null;
+    codeField.readOnly=false;
+    codeField.removeAttribute("aria-invalid");
+    verifyButton.disabled=false;
+    verifyButton.textContent=verifyLabel;
+    addressError.hidden=addressSkip.hidden=true;
+  };
+  function reportAddress(message,manual){
+    resetAddress();
+    addressError.textContent=message;
+    addressError.hidden=false;
+    addressSkip.hidden=!manual;
+    if(!manual){codeField.setAttribute("aria-invalid","true");codeField.focus()}
+  }
+  function resumeCheckout(manual){
+    var form=addressForm;
+    if(!form||!addressDialog.open)return;
+    resetAddress();
+    addressDialog.close();
+    // Clear a prior lookup on manual checkout, even if AJAX is unavailable.
+    var clear=form.querySelector("[data-clear-short-code]");
+    if(manual&&!clear){
+      clear=document.createElement("input");
+      clear.type="hidden";
+      clear.name="attributes[calapres_short_address]";
+      clear.setAttribute("data-clear-short-code","");
+      form.appendChild(clear);
+    }
+    if(clear)clear.disabled=!manual;
+    resuming=form;
+    try{form.requestSubmit(form.querySelector('button[name="checkout"]'))}
+    finally{resuming=null}
+  }
+  addressSkip.addEventListener("click",function(){resumeCheckout(true)});
+  addressDialog.querySelector("[data-address-close]").addEventListener("click",function(){addressDialog.close()});
+  addressDialog.addEventListener("close",function(){
+    if(!addressDialog.open){resetAddress();addressForm=null}
+  });
+  codeField.addEventListener("input",resetAddress);
+  addressDialog.querySelector("form").addEventListener("submit",async function(event){
+    event.preventDefault();
+    if(lookup||busy||checkingOut||!addressForm)return;
+    var parts=/^([A-Za-z]{4})[ \t-]?(\d{4})$/.exec(digits(codeField.value).trim());
+    if(!parts){
+      reportAddress("أدخل أربعة أحرف إنجليزية ثم أربعة أرقام.");
+      return;
+    }
+    var code=parts[1].toUpperCase()+parts[2];
+    codeField.value=code;
+    resetAddress();
+    var controller=new AbortController();
+    lookup=controller;
+    var timer=setTimeout(function(){controller.abort()},12000);
+    verifyButton.disabled=true;
+    verifyButton.textContent="جارٍ التحقق…";
+    function active(){return addressDialog.open&&lookup===controller}
+    async function send(url,body){
+      var options={signal:controller.signal,redirect:"error",cache:"no-store",referrerPolicy:"no-referrer"};
+      if(body){
+        options.method="POST";
+        options.headers={"Content-Type":"application/json","Accept":"application/json"};
+        options.body=JSON.stringify(body);
+      }
+      var response=await fetch(url,options);
+      if(!response.ok)throw response;
+      return response.json();
+    }
+    try{
+      var endpoint=new URL(addressForm.dataset.shortAddressUrl,location.origin);
+      if(endpoint.origin!==location.origin||endpoint.pathname!=="/apps/calapres-address/lookup")throw new Error();
+      var result=await send(endpoint.href,{code:code});
+      if(!active())return;
+      if(result.code!==code||typeof result.address1!=="string"||!result.address1.trim()||
+         typeof result.city!=="string"||!result.city.trim()||!/^\d{5}$/.test(result.zip))throw new Error();
+      codeField.readOnly=true;
+      verifyButton.textContent="جارٍ تجهيز عنوان التوصيل…";
+      var current=await send("/cart.js");
+      if(!active())return;
+      if(!current.token||!current.item_count)throw new Error();
+      var address={address1:result.address1,city:result.city,zip:String(result.zip),countryCode:"SA"};
+      var payload=await send("/api/2026-10/graphql.json",{
+        query:"mutation Prefill($id:ID!,$addresses:[CartSelectableAddressInput!]!){cartDeliveryAddressesAdd(cartId:$id,addresses:$addresses){cart{totalQuantity} userErrors{code}}}",
+        variables:{id:"gid://shopify/Cart/"+current.token,addresses:[{address:{deliveryAddress:address},selected:true,oneTimeUse:true}]}
+      });
+      if(!active())return;
+      var added=payload.data&&payload.data.cartDeliveryAddressesAdd;
+      if(payload.errors||!added||added.userErrors.length||!added.cart||added.cart.totalQuantity!==current.item_count)throw new Error();
+      // Save the original code only after Shopify has accepted this address.
+      var updated=await send("/cart/update.js",{attributes:{calapres_short_address:code}});
+      if(!active())return;
+      if(updated.token!==current.token||updated.attributes.calapres_short_address!==code)throw new Error();
+      resumeCheckout(false);
+    }catch(error){
+      if(!active())return;
+      var missing=false;
+      if(!codeField.readOnly&&error.status===404){
+        try{missing=(await error.json()).error==="missing"}catch(_){}
+        if(!active())return;
+      }
+      if(missing)reportAddress("لم نجد هذا العنوان. راجع الرمز وحاول مجددًا.");
+      else reportAddress("تعذّرت تعبئة العنوان. حاول مجددًا أو أدخله في الدفع.",true);
+    }finally{clearTimeout(timer)}
+  });
+}
+
+// Keep the native checkout submitter enabled so the original POST also
+// preserves pending quantities on the full cart page.
 document.querySelectorAll("[data-calapres-cart]").forEach(function(form){
   var checkout=form.querySelector('button[name="checkout"]');
   if(!checkout)return;
@@ -323,12 +441,25 @@ document.querySelectorAll("[data-calapres-cart]").forEach(function(form){
     if(event.defaultPrevented)return;
     if(busy||checkingOut){event.preventDefault();return}
     if(event.submitter!==checkout)return;
+    if(resuming!==form&&(form.dataset.shortAddressUrl||"").trim()&&addressDialog&&addressDialog.showModal&&form.requestSubmit){
+      event.preventDefault();
+      if(addressDialog.open)return;
+      addressForm=form;
+      resetAddress();
+      addressDialog.showModal();
+      codeField.focus();
+      return;
+    }
     checkingOut=true;
     checkout.setAttribute("aria-busy","true");
     checkout.textContent="جارٍ فتح الدفع…";
   });
-  window.addEventListener("pageshow",function(){
+  window.addEventListener("pageshow",function(event){
+    if(!event.persisted)return;
     checkingOut=false;
+    if(addressDialog&&addressDialog.open)addressDialog.close();
+    var clear=form.querySelector("[data-clear-short-code]");
+    if(clear)clear.disabled=true;
     checkout.removeAttribute("aria-busy");
     checkout.textContent=label;
   });

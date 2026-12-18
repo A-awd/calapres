@@ -14,7 +14,7 @@
       <a class="link-arrow" href="{{ routes.all_products_collection_url }}">تصفّح المتجر <span>←</span></a>
     </div>
     {%- else -%}
-    <form action="{{ routes.cart_url }}" method="post" data-calapres-cart>
+    <form action="{{ routes.cart_url }}" method="post" data-calapres-cart{% if settings.calapres_address_enabled %} data-short-address-url="/apps/calapres-address/lookup"{% endif %}>
       {%- for item in cart.items -%}
       {%- liquid
         assign ci_parts = item.product.title | split: '—'

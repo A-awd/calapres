@@ -10,6 +10,17 @@
   #drawer .d-total{margin-bottom:12px}
   #cartFoot .btn-dark{min-height:48px;padding:.8rem;gap:.65rem}
   #cartFoot .btn-dark:disabled{cursor:wait;opacity:.68}
+  #calapres-ship:not([open]){display:none}
+  #calapres-ship{width:min(26rem,calc(100% - 32px));margin:auto;padding:20px;border:0;background:var(--paper,#fffefa);color:var(--ink);text-align:start}
+  #calapres-ship::backdrop{background:rgba(var(--ink-rgb),.42)}
+  #calapres-ship header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:1.05rem;font-weight:600}
+  #calapres-ship [data-address-close]{width:44px;height:44px;margin-inline-end:-10px;font-size:1.5rem}
+  #calapres-ship p{font-size:.86rem;margin-bottom:12px}
+  #calapres-code{width:100%;padding:10px;height:48px;background:transparent;color:inherit;text-align:center;letter-spacing:.15em;font-size:18px;border:1px solid var(--control-line);border-radius:0;margin-bottom:12px}
+  #calapres-code::placeholder{opacity:.5}
+  #calapres-code:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  #calapres-ship [data-address-error]{color:#8a2730}
+  #calapres-ship [data-address-skip]{width:100%;min-height:44px;text-decoration:underline;margin-top:6px;font-size:.88rem}
   @media(max-height:520px){
     #drawer{overflow:auto;overscroll-behavior:contain}
     #drawer .d-body{flex:1 0 auto;overflow:visible}
@@ -25,9 +36,22 @@
   <div class="d-body" id="cartBody"></div>
   <div class="d-foot" id="cartFoot" style="display:none">
     <div class="d-total"><span>الإجمالي</span><b id="cartTotal">0 ر.س</b></div>
-    <form action="{{ routes.cart_url }}" method="post" data-calapres-cart>
+    <form action="{{ routes.cart_url }}" method="post" data-calapres-cart{% if settings.calapres_address_enabled %} data-short-address-url="/apps/calapres-address/lookup"{% endif %}>
       <button type="submit" name="checkout" class="btn-dark">إتمام الشراء</button>
     </form>
   </div>
 </aside>
+<dialog id="calapres-ship" dir="rtl" aria-labelledby="calapres-code-label">
+  <form method="dialog">
+    <header>
+      <label id="calapres-code-label" for="calapres-code">العنوان الوطني المختصر</label>
+      <button type="button" data-address-close aria-label="العودة إلى السلة">×</button>
+    </header>
+    <p id="calapres-code-hint">أدخل الرمز لتعبئة عنوان التوصيل تلقائيًا.</p>
+    <input id="calapres-code" dir="ltr" lang="en" placeholder="ABCD1234" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="calapres-code-hint calapres-code-error">
+    <p id="calapres-code-error" data-address-error role="alert" hidden></p>
+    <button class="btn-dark" type="submit">المتابعة للدفع</button>
+    <button type="button" data-address-skip hidden>إدخال العنوان يدويًا في الدفع</button>
+  </form>
+</dialog>
 <div class="toast" id="toast"></div>
