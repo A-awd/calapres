@@ -189,6 +189,20 @@ private let burner = Product(
         for burner in catalog.burners { #expect(burner.burnerColour != nil && burner.engravedVariant != nil, "\(burner.handle)") }
     }
 
+    /// The workshop opens this address, so it must hold the customer's picture.
+    @Test func engravingPictureReachesTheStore() async throws {
+        let catalog = try await StorefrontClient().loadCatalog()
+        let variant = try #require(catalog.burners.first?.engravedVariant)
+        let circle = UIGraphicsImageRenderer(size: CGSize(width: 120, height: 120)).image {
+            UIColor.black.setFill()
+            $0.cgContext.fillEllipse(in: CGRect(x: 20, y: 20, width: 80, height: 80))
+        }
+        let design = try #require(await DesignPicture.prepare(try #require(circle.pngData())))
+        let address = try await DesignUploader().upload(design, variantID: variant.id)
+        let (data, response) = try await URLSession.shared.data(from: address)
+        #expect((response as? HTTPURLResponse)?.statusCode == 200 && UIImage(data: data) != nil)
+    }
+
     @Test func cartLivesAcrossLaunchesAndEmpties() async throws {
         let name = "test-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))

@@ -13,6 +13,7 @@ concurrency:
   group: ios-app-${{ github.ref }}
   cancel-in-progress: true
 
+# GitHub's Apple silicon machines were full on 2026-12-24 and never picked the jobs up; the Intel ones carry the same Xcode.
 jobs:
   store:
     name: Live store contract
@@ -30,8 +31,8 @@ jobs:
 
   app:
     name: Build and test on a simulator
-    runs-on: macos-26
-    timeout-minutes: 45
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: ios
@@ -81,7 +82,7 @@ jobs:
 
   device:
     name: Release build for iPhone
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     defaults:
       run:

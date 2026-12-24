@@ -81,9 +81,12 @@ def main():
         {"merchandiseId": GIFT_CARD, "quantity": 1, "attributes": [{"key": "رسالتك", "value": "اختبار"}]},
     ]})["cartCreate"]
     cart = created["cart"] or {}
+    # Never print the cart or line ids: they open the cart, and these logs are public.
     print(json.dumps({"errors": created["userErrors"], "warnings": created["warnings"], "cost": cart.get("cost"),
                       "host": (cart.get("checkoutUrl") or "").split("?")[0].rsplit("/", 1)[0],
-                      "lines": cart.get("lines")}, ensure_ascii=False, indent=1))
+                      "lines": [{"title": line["merchandise"]["product"]["title"], "variant": line["merchandise"]["title"],
+                                 "quantity": line["quantity"], "attributes": line["attributes"]}
+                                for line in (cart.get("lines") or {}).get("nodes", [])]}, ensure_ascii=False, indent=1))
     assert not created["userErrors"], "cart refused"
 
 

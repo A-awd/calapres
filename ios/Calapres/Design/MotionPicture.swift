@@ -56,7 +56,6 @@ private final class AnimatedImageView: UIImageView {
         let current = run
         CGAnimateImageDataWithBlock(data as CFData, nil) { [weak self] _, frame, stop in
             // ImageIO calls back on the main run loop.
-            nonisolated(unsafe) let frame = frame
             let isPlaying = MainActor.assumeIsolated {
                 guard let self, self.run == current, self.window != nil else { return false }
                 self.image = UIImage(cgImage: frame)
