@@ -32,6 +32,8 @@ jobs:
     name: Build and test on a simulator
     runs-on: macos-26
     timeout-minutes: 60
+    outputs:
+      started: ${{ steps.simulator.outputs.started }}
     defaults: &in-ios
       run:
         working-directory: ios
@@ -39,7 +41,9 @@ jobs:
     steps: &build-and-test
       - uses: actions/checkout@v4
       - name: Start a simulator
+        id: simulator
         run: |
+          echo "started=true" >> "$GITHUB_OUTPUT"
           xcodebuild -version
           ID=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
@@ -82,12 +86,12 @@ jobs:
             ios/*.log
           retention-days: 14
 
-  # Apple silicon is much faster in the simulator, but those machines are sometimes all taken. GitHub gives such a job up
-  # after 15 minutes and calls it cancelled. The Intel machines carry the same Xcode.
+  # Apple silicon is much faster in the simulator, but those machines are sometimes all taken, and GitHub gives such a job
+  # up after 15 minutes. The Intel machines carry the same Xcode, so the same steps then run there.
   app-intel:
     name: Build and test on a simulator (Intel)
     needs: app
-    if: ${{ !cancelled() && needs.app.result == 'cancelled' }}
+    if: ${{ !cancelled() && needs.app.outputs.started != 'true' }}
     runs-on: macos-26-intel
     timeout-minutes: 90
     defaults: *in-ios
