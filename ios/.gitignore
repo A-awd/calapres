@@ -1,6 +1,7 @@
 build/
 release/
 screenshots/
+exported/
 *.log
 *.xcresult
 xcuserdata/

@@ -66,7 +66,8 @@ jobs:
           xcodebuild test-without-building -project Calapres.xcodeproj -scheme Calapres -destination "id=$SIMULATOR" \
             -derivedDataPath build -only-testing:CalapresUITests -resultBundlePath ui.xcresult > ui.log 2>&1 || STATUS=$?
           python3 scripts/report.py "Shopping walkthrough" ui.log; tail -40 ui.log
-          xcrun xcresulttool export attachments --path ui.xcresult --output-path screenshots || true
+          xcrun xcresulttool export attachments --path ui.xcresult --output-path exported || true
+          python3 scripts/collect_screenshots.py exported screenshots
           exit ${STATUS:-0}
       - name: Release build for iPhone
         run: |
@@ -84,3 +85,30 @@ jobs:
             ios/screenshots
             ios/*.log
           retention-days: 14
+
+  # The owner approved keeping test pictures on a separate branch (2026-12-24). This is the only
+  # job that may write, and it only ever replaces claude/ios-app-results.
+  results:
+    name: Keep the pictures on the results branch
+    needs: [store, app]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - name: Replace the results branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd results
+          git init -q -b results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "Automatic output of the iOS app workflow for commit ${GITHUB_SHA}. Replaced on every run." > README.md
+          git add -A
+          git commit -qm "iOS app results for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" results:refs/heads/claude/ios-app-results
