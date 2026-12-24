@@ -14,8 +14,8 @@ final class Router {
     var tab: AppTab = .burner
     var paths: [AppTab: [Route]] = [:]
     var isSearching = false
-    /// The first screen shows a dark photograph under the clock.
-    var isOverPhoto = false
+    /// The first screen shows a dark photograph under the clock, from the moment the app opens.
+    var isOverPhoto = true
     /// Changes when every open page over the tabs should close.
     private(set) var closings = 0
 

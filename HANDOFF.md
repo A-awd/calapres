@@ -1,19 +1,24 @@
-## 2026-12-24 — Native iPhone app, every screen drawn and waiting for the owner's approval
+## 2026-12-24 — Native iPhone app, approved design built and running in the simulator
 
 [Decision 0061](decisions/0061-native-iphone-app.md). The app is only on the branch claude/ios-app.
-main, the live theme and the store settings are unchanged. Commit d38419e passed the Release
-build, the live store contract with all 22 store pictures the app names, and the unit and
-screen tests in the simulator. No checkout was opened and no order was placed. The pictures
-and logs are on claude/ios-app-results.
+main, the live theme and the store settings are unchanged. The owner approved every screen and
+allowed the photographs of those screens in this public code. All of them are now built in SwiftUI.
 
-The owner asked for a staged redesign with a stop after each stage. They chose the direction
-المس الصورة and approved its design system. The third stage is delivered: 56 screens and
-states, 12 tests of the hardest cases and a film of the whole purchase, all as drawings.
-Wait for the owner's approval of these screens before building anything in the app.
+Tested: the Release build for iPhone, the live store contract, 27 unit and live store tests and
+the walkthrough from typing a name to an emptied cart passed on commit b4710be. The search, More and
+favourites walkthrough and the pictures of 32 screens come from commit 1cca003. A commit whose message
+contains [shopping only] repeats just the purchase walkthrough.
 
-Not tested: a real iPhone, VoiceOver, the accessibility text sizes and the checkout page
-inside the app. Eleven of the 14 perfumes have no studio scene, and the Rouge Sarây scene
-shows ingredients that are not in it. Publication needs the Apple membership and the owner's
+Fixed on the way: a perfume removed from the cart returned to it. The app loaded checkout ahead
+and Shopify keeps such a checkout as the cart was then. Checkout is no longer loaded ahead. That
+this was the cause is concluded from the documentation and from the test passing without it.
+
+Not tested: the checkout page, Apple Pay, a real iPhone, VoiceOver and asking for more than the
+store has. No checkout was opened and no order was placed. Known differences from the drawings:
+the clock stays dark over the opening photograph, and the cart badge was red on unselected tabs.
+Eleven of 14 perfumes have no studio scene, and the Rouge Sarây scene must be redone.
+
+Next: connect the owner's Apple account to sign a TestFlight build. Publication needs the owner's
 approval of that version.
 
 ## 2026-12-18 — Onwan Free policy installed for new Fastlo orders

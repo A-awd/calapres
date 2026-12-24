@@ -9,7 +9,7 @@ settings are needed.
 | Folder | What is in it |
 | --- | --- |
 | `Calapres/App` | Start-up, tabs and navigation |
-| `Calapres/Design` | Colours, fonts, shared pieces, pictures and film |
+| `Calapres/Design` | Colours, fonts, shared pieces and pictures |
 | `Calapres/Domain` | Products, prices, search, engraving, gift card, cart |
 | `Calapres/Shopify` | Everything that talks to the store |
 | `Calapres/Stores` | Catalog, cart and favourites while the app runs |
