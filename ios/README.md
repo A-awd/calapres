@@ -16,6 +16,7 @@ settings are needed.
 | `Calapres/Features` | One folder per screen |
 | `CalapresTests` | Rules, plus live checks of the catalog and an anonymous cart |
 | `CalapresUITests` | A full shopping walk that also takes the screenshots |
+| `scripts` | Checks and pictures for the test machine; `keep_pictures.sh` photographs every screen |
 | `fastlane/metadata` | App Store texts, in the layout `fastlane deliver` reads |
 
 `CalapresTests` and `CalapresUITests` use the live store. They create anonymous carts,

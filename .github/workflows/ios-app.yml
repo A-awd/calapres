@@ -13,7 +13,8 @@ concurrency:
   group: ios-app-${{ github.ref }}
   cancel-in-progress: true
 
-# GitHub's Apple silicon machines were full on 2026-12-24 and never picked the jobs up; the Intel ones carry the same Xcode.
+# macos-26 is Apple silicon and much faster in the simulator. When those machines are full (2026-12-24, 10:14 UTC),
+# macos-26-intel carries the same Xcode.
 jobs:
   store:
     name: Live store contract
@@ -31,7 +32,7 @@ jobs:
 
   app:
     name: Build and test on a simulator
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 60
     defaults:
       run:
@@ -62,6 +63,9 @@ jobs:
           xcodebuild test-without-building -project Calapres.xcodeproj -scheme Calapres -destination "id=$SIMULATOR" \
             -derivedDataPath build -only-testing:CalapresTests > unit.log 2>&1 || STATUS=$?
           python3 scripts/report.py "Unit tests" unit.log; tail -40 unit.log; exit ${STATUS:-0}
+      - name: Pictures of each screen
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: scripts/keep_pictures.sh "$SIMULATOR" build/Build/Products/Debug-iphonesimulator/Calapres.app screenshots/screens 2>&1 | tee pictures.log
       - name: Shopping walkthrough
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |

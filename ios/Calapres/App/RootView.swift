@@ -27,6 +27,9 @@ struct RootView: View {
             async let bag: Void = cart.restore()
             _ = await (shop, bag)
         }
+        #if DEBUG
+        .task { await LaunchScreen.apply(to: router, catalog: catalog) }
+        #endif
     }
 
     private func screen(_ tab: AppTab, _ title: String, _ symbol: String, @ViewBuilder root: () -> some View) -> some View {

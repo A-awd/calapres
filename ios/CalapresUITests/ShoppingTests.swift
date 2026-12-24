@@ -4,10 +4,13 @@ import XCTest
 /// It stops before checkout, so no order or checkout is ever started.
 @MainActor
 final class ShoppingTests: XCTestCase {
+    /// A shared test machine can take a minute to answer a single question about the screen.
+    private let patience: TimeInterval = 120
+
     func testBrowseAndFillTheCart() throws {
         let app = launch()
         let burner = app.buttons["burner-beige"]
-        XCTAssertTrue(burner.waitForExistence(timeout: 40), "The catalog did not load")
+        XCTAssertTrue(burner.waitForExistence(timeout: patience), "The catalog did not load")
         sleep(5)
         keep("01-home")
         app.swipeUp(velocity: .slow)
@@ -16,39 +19,39 @@ final class ShoppingTests: XCTestCase {
 
         reveal(burner, in: app)
         burner.tap()
-        XCTAssertTrue(app.buttons["add-to-cart"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["add-to-cart"].waitForExistence(timeout: patience))
         sleep(4)
         keep("03-burner")
         reveal(app.buttons["method-text"], in: app)
         app.buttons["method-text"].tap()
         let name = app.textFields["field-النص المطلوب حفره"]
-        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertTrue(name.waitForExistence(timeout: patience))
         reveal(name, in: app)
         name.tap()
         name.typeText("نورة")
         app.buttons["add-to-cart"].tap()
-        XCTAssertTrue(any("problem", in: app).waitForExistence(timeout: 5), "Consent must be required")
+        XCTAssertTrue(any("problem", in: app).waitForExistence(timeout: patience), "Consent must be required")
         sleep(1)
         keep("04-engraving")
         reveal(any("consent", in: app), in: app)
         any("consent", in: app).tap()
         app.buttons["add-to-cart"].tap()
-        XCTAssertTrue(app.buttons["open-cart"].waitForExistence(timeout: 30), "The burner was not added")
+        XCTAssertTrue(app.buttons["open-cart"].waitForExistence(timeout: patience), "The burner was not added")
 
         app.tabBars.buttons["التسوق"].tap()
         app.buttons["shop-perfumes"].tap()
         let perfume = app.buttons["product-chanel-coromandel"]
-        XCTAssertTrue(perfume.waitForExistence(timeout: 10))
+        XCTAssertTrue(perfume.waitForExistence(timeout: patience))
         sleep(4)
         keep("05-perfumes")
         perfume.tap()
-        XCTAssertTrue(app.buttons["add-to-cart"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["add-to-cart"].waitForExistence(timeout: patience))
         sleep(4)
         keep("06-perfume")
         app.buttons["add-to-cart"].tap()
-        XCTAssertTrue(app.buttons["open-cart"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["open-cart"].waitForExistence(timeout: patience))
         app.buttons["open-cart"].tap()
-        XCTAssertTrue(any("cart-total", in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(any("cart-total", in: app).waitForExistence(timeout: patience))
         sleep(3)
         keep("07-cart")
 
@@ -56,31 +59,31 @@ final class ShoppingTests: XCTestCase {
         while remove.count > 0 {
             let before = remove.count
             remove.firstMatch.tap()
-            for _ in 0..<40 where remove.count >= before { usleep(500_000) }
+            for _ in 0..<60 where remove.count >= before { sleep(1) }
             XCTAssertLessThan(remove.count, before, "A line was not removed")
         }
-        XCTAssertTrue(app.staticTexts["سلّتك فارغة"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["سلّتك فارغة"].waitForExistence(timeout: patience))
     }
 
     func testSearchAndOtherTabs() throws {
         let app = launch()
-        XCTAssertTrue(app.buttons["burner-beige"].waitForExistence(timeout: 40), "The catalog did not load")
+        XCTAssertTrue(app.buttons["burner-beige"].waitForExistence(timeout: patience), "The catalog did not load")
         app.buttons["search"].tap()
         let field = app.textFields["search-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.waitForExistence(timeout: patience))
         field.tap()
         field.typeText("ورد")
         let rose = app.buttons["product-caron-rose-ebene"]
-        XCTAssertTrue(rose.waitForExistence(timeout: 5))
+        XCTAssertTrue(rose.waitForExistence(timeout: patience))
         sleep(3)
         keep("08-search")
         rose.tap()
-        XCTAssertTrue(app.buttons["add-to-cart"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["add-to-cart"].waitForExistence(timeout: patience))
         app.tabBars.buttons["المزيد"].tap()
         sleep(1)
         keep("09-more")
         app.tabBars.buttons["المفضلة"].tap()
-        XCTAssertTrue(app.staticTexts["لا توجد منتجات محفوظة"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["لا توجد منتجات محفوظة"].waitForExistence(timeout: patience))
         app.tabBars.buttons["التسوق"].tap()
         sleep(1)
         keep("10-shop")

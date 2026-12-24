@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gives the pictures exported from a test result their readable names.
+"""Gives the pictures exported from a test result their readable names. A failed test also leaves its film.
 
 usage: collect_screenshots.py <exported folder> <destination folder>
 """
@@ -20,7 +20,9 @@ def main(exported, destination):
     for test in json.loads(manifest.read_text(encoding="utf-8")):
         for attachment in test.get("attachments", []):
             picture = source / attachment["exportedFileName"]
-            if picture.suffix.lower() not in {".png", ".jpg", ".jpeg", ".heic"} or not picture.exists():
+            if picture.suffix.lower() not in {".png", ".jpg", ".jpeg", ".heic", ".mp4"} or not picture.exists():
+                continue
+            if picture.stat().st_size > 40_000_000:  # GitHub refuses files over 100 MB, and a long film gets close.
                 continue
             name = attachment.get("suggestedHumanReadableName") or picture.name
             # Xcode adds "_<index>_<identifier>" to the name the test chose.
