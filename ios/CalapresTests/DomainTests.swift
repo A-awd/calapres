@@ -307,7 +307,8 @@ private let burner = Product(
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let catalog = try await StorefrontClient().loadCatalog()
-        let variant = try #require(catalog.perfumes.first(where: \.isAvailable)?.variants.first(where: \.isAvailable))
+        let sellable = catalog.perfumes.flatMap(\.variants).filter(\.isAvailable)
+        let variant = try #require(sellable.first)
         let store = CartStore(defaults: defaults)
         #expect(await store.add([CartLineDraft(variantID: variant.id)]))
         let line = try #require(store.cart?.lines.first)
