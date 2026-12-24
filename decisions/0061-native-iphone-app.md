@@ -25,6 +25,20 @@ settings and products are unchanged.
   a public Storefront token with tag access.
 - `com.calapres.app` cannot be changed after the first upload to Apple.
 
+## Design
+
+The owner decides the design in stages, and new screens are built only after the third.
+
+- Direction, chosen 24 December 2026: المس الصورة. The photo comes first, and touching a
+  part of it opens the sheet for that part. A typed name is never shown on the burner photo.
+- System, approved the same day: one file of colours, text styles, spacing, radii and
+  motion. Four tabs (المبخرة، العطور، السلة، المزيد) with the favourites inside المزيد, one
+  error colour `#A3331C`, and a review of the letters before the cart.
+- All screens and states: drawn, waiting for approval. New behaviour they bring: the steps
+  of the order after payment, undo after removing a line, one tap to drop a sold-out perfume
+  and go on, errors beside their place, and a perfume list kept on the phone for use offline.
+  Checkout, prices and products stay as they are.
+
 ## Tests and pictures
 
 `.github/workflows/ios-app.yml` builds and tests on GitHub's machines. The owner approved
