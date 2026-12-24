@@ -91,7 +91,7 @@ private struct CartRow: View {
                     if attribute.key == "تصميم الحفر" {
                         Text("التصميم مرفق").font(.rubik(13, relativeTo: .footnote)).foregroundStyle(Palette.muted)
                     } else if attribute.key != "اسم ملف التصميم" {
-                        Text("\(attribute.key): \(attribute.value)").font(.rubik(13, relativeTo: .footnote)).foregroundStyle(Palette.muted)
+                        Text(verbatim: "\(attribute.key): \(attribute.value)").font(.rubik(13, relativeTo: .footnote)).foregroundStyle(Palette.muted)
                     }
                 }
                 HStack {

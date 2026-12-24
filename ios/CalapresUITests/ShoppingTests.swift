@@ -54,6 +54,7 @@ final class ShoppingTests: XCTestCase {
         XCTAssertTrue(any("cart-total", in: app).waitForExistence(timeout: patience))
         sleep(3)
         keep("07-cart")
+        XCTAssertTrue(app.staticTexts["نص الحفر: نورة"].exists, "The cart must read the engraved name after its title")
 
         let remove = app.buttons.matching(identifier: "remove-line")
         while remove.count > 0 {

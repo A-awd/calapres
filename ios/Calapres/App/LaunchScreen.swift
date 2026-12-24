@@ -27,15 +27,15 @@ enum LaunchScreen {
         await scroll(to: options.double(forKey: "scroll"))
     }
 
-    /// Waits until the page is long enough, because its products arrive after it opens.
+    /// Products arrive after a page opens and make it longer, so the page is held at the offset, or at its end, for a while.
     private static func scroll(to offset: Double) async {
         guard offset > 0 else { return }
-        for _ in 0..<60 {
+        for _ in 0..<30 {
             try? await Task.sleep(for: .seconds(1))
             guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first,
-                  let page = scrollView(in: window), page.contentSize.height - page.bounds.height >= offset else { continue }
-            page.setContentOffset(CGPoint(x: 0, y: offset), animated: false)
-            return
+                  let page = scrollView(in: window) else { continue }
+            let end = Double(page.contentSize.height + page.adjustedContentInset.bottom - page.bounds.height)
+            page.setContentOffset(CGPoint(x: 0, y: min(offset, max(0, end))), animated: false)
         }
     }
 

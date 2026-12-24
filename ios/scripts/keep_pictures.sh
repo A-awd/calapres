@@ -29,7 +29,7 @@ picture() {
 }
 
 picture 01-home -open home
-picture 02-home-burners -open home -scroll 700
+picture 02-home-burners -open home -scroll 540
 picture 03-home-perfumes -open home -scroll 1200
 picture 04-home-families -open home -scroll 2300
 picture 05-burner -open burner/beige
@@ -42,4 +42,23 @@ picture 11-favorites -open favorites
 picture 12-cart-empty -open cart
 picture 13-more -open more
 picture 14-search -open search
+
+# The home page as it moves: first the film, then the smoke rising from the three burners.
+film() {
+  local name=$1
+  shift
+  xcrun simctl launch --terminate-running-process "$PHONE" com.calapres.app "$@" > /dev/null
+  sleep 15
+  xcrun simctl io "$PHONE" recordVideo --codec h264 --force "$FOLDER/$name.mp4" > /dev/null 2>&1 &
+  local recorder=$!
+  sleep 8
+  kill -INT "$recorder"
+  wait "$recorder"
+  echo "$name $(du -h "$FOLDER/$name.mp4" | cut -f1)"
+}
+set -m # A recording only ends well when it can be interrupted.
+xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false
+film 15-home-moving -open home
+film 16-smoke-moving -open home -scroll 540
+xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
 xcrun simctl terminate "$PHONE" com.calapres.app > /dev/null 2>&1 || true

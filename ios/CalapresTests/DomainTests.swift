@@ -184,10 +184,39 @@ private let burner = Product(
         let catalog = try await StorefrontClient().loadCatalog()
         #expect(catalog.burners.count == 3)
         #expect(!catalog.perfumes.isEmpty && !catalog.hair.isEmpty)
-        // The store may list a fragrance before its photo is ready (three of them on 2026-12-24).
-        #expect(catalog.perfumes.contains { $0.primaryImageURL != nil })
+        for product in catalog.products { #expect(product.primaryImageURL != nil, "\(product.handle)") }
         for product in catalog.perfumes { #expect(product.latinTitle != nil && !product.families.isEmpty, "\(product.handle)") }
         for burner in catalog.burners { #expect(burner.burnerColour != nil && burner.engravedVariant != nil, "\(burner.handle)") }
+    }
+
+    /// Three burners move at once on the first screen, and their frames must not hold up a finger on it.
+    @Test func movingPicturesLeaveTheScreenFree() async throws {
+        let catalog = try await StorefrontClient().loadCatalog()
+        var films: [MovingFrames] = []
+        for burner in catalog.burners {
+            let address = try #require(StudioMedia.motion(for: burner))
+            let data = try await ImageLoader.shared.data(address)
+            let opened = await MovingFrames.open(data, pixels: 375)
+            let film = try #require(opened)
+            let first = await film.frame(0)
+            let last = await film.frame(film.delays.count - 1)
+            let longestSide = first.map { max($0.image.width, $0.image.height) }
+            #expect(longestSide == 375)
+            #expect(last != nil)
+            print("Moving picture: \(data.count / 1024) KB, \(film.delays.count) frames, \(film.delays.reduce(.zero, +))")
+            films.append(film)
+        }
+        let decoding = films.map { film in Task { for index in 0..<min(24, film.delays.count) { _ = await film.frame(index) } } }
+        let clock = ContinuousClock()
+        var longest = Duration.zero
+        for _ in 0..<60 {
+            let start = clock.now
+            try await Task.sleep(for: .milliseconds(5))
+            longest = max(longest, clock.now - start)
+        }
+        for task in decoding { await task.value }
+        print("Longest wait on the main thread while three pictures move: \(longest)")
+        #expect(longest < .milliseconds(500))
     }
 
     /// The workshop opens this address, so it must hold the customer's picture.

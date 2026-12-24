@@ -10,7 +10,7 @@ struct GiftCardForm: View {
             Toggle(isOn: $card.isOn.animation(.easeInOut(duration: 0.2))) {
                 HStack(spacing: 6) {
                     Text("أضف كرت إهداء").foregroundStyle(Palette.engravingInk)
-                    Text("— \(GiftCard.price.formatted)").foregroundStyle(Palette.engravingLine)
+                    Text(verbatim: "— \(GiftCard.price.formatted)").foregroundStyle(Palette.engravingLine)
                 }
                 .font(.rubik(16)).padding(.top, 2)
             }

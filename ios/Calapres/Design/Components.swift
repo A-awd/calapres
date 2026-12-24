@@ -50,7 +50,7 @@ struct ProductPhoto: View {
     @ViewBuilder private func layered(_ url: URL) -> some View {
         let picture = ZStack {
             StoreImage(url: url, width: width)
-            if plays, let motion = StudioMedia.motion(for: product) { MotionPicture(url: motion) }
+            if plays, let motion = StudioMedia.motion(for: product) { MotionPicture(url: motion, width: width) }
         }
         if product.kind.isFragrance {
             picture.mask { SoftEdge() }
