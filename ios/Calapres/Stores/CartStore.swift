@@ -53,9 +53,8 @@ final class CartStore {
     func setQuantity(_ quantity: Int, of line: CartLine) async {
         guard let id = cart?.id else { return }
         _ = await perform {
-            quantity > 0
-                ? try await self.client.setQuantity(quantity, ofLine: line.id, in: id)
-                : try await self.client.removeLine(line.id, from: id)
+            if quantity > 0 { return try await self.client.setQuantity(quantity, ofLine: line.id, in: id) }
+            return try await self.client.removeLine(line.id, from: id)
         }
     }
 
@@ -72,7 +71,7 @@ final class CartStore {
         return try await client.addLines(lines, to: id)
     }
 
-    private func perform(_ work: @escaping () async throws -> Cart) async -> Bool {
+    private func perform(_ work: @MainActor () async throws -> Cart) async -> Bool {
         guard !isWorking else { return false }
         isWorking = true
         defer { isWorking = false }

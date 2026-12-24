@@ -2,18 +2,10 @@ import XCTest
 
 /// Walks through the shop like a customer, on the live catalog, and keeps a picture of each screen.
 /// It stops before checkout, so no order or checkout is ever started.
+@MainActor
 final class ShoppingTests: XCTestCase {
-    private var app: XCUIApplication!
-
-    override func setUp() async throws {
-        continueAfterFailure = false
-        await MainActor.run {
-            app = XCUIApplication()
-            app.launch()
-        }
-    }
-
-    @MainActor func testBrowseAndFillTheCart() throws {
+    func testBrowseAndFillTheCart() throws {
+        let app = launch()
         let burner = app.buttons["burner-beige"]
         XCTAssertTrue(burner.waitForExistence(timeout: 40), "The catalog did not load")
         sleep(5)
@@ -22,22 +14,24 @@ final class ShoppingTests: XCTestCase {
         sleep(4)
         keep("02-home-collections")
 
+        reveal(burner, in: app)
         burner.tap()
         XCTAssertTrue(app.buttons["add-to-cart"].waitForExistence(timeout: 10))
         sleep(4)
         keep("03-burner")
-        reveal(app.buttons["method-text"])
+        reveal(app.buttons["method-text"], in: app)
         app.buttons["method-text"].tap()
         let name = app.textFields["field-النص المطلوب حفره"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
-        reveal(name)
+        reveal(name, in: app)
         name.tap()
         name.typeText("نورة")
         app.buttons["add-to-cart"].tap()
-        XCTAssertTrue(app.staticTexts["يجب الموافقة على الشرط."].waitForExistence(timeout: 5), "Consent must be required")
+        XCTAssertTrue(any("problem", in: app).waitForExistence(timeout: 5), "Consent must be required")
+        sleep(1)
         keep("04-engraving")
-        reveal(app.buttons["consent"])
-        app.buttons["consent"].tap()
+        reveal(any("consent", in: app), in: app)
+        any("consent", in: app).tap()
         app.buttons["add-to-cart"].tap()
         XCTAssertTrue(app.buttons["open-cart"].waitForExistence(timeout: 30), "The burner was not added")
 
@@ -54,30 +48,33 @@ final class ShoppingTests: XCTestCase {
         app.buttons["add-to-cart"].tap()
         XCTAssertTrue(app.buttons["open-cart"].waitForExistence(timeout: 30))
         app.buttons["open-cart"].tap()
-        XCTAssertTrue(app.staticTexts["cart-total"].waitForExistence(timeout: 10))
+        XCTAssertTrue(any("cart-total", in: app).waitForExistence(timeout: 10))
         sleep(3)
         keep("07-cart")
 
-        while app.buttons["remove-line"].firstMatch.exists {
-            let before = app.buttons.matching(identifier: "remove-line").count
-            app.buttons["remove-line"].firstMatch.tap()
-            let fewer = NSPredicate { _, _ in self.app.buttons.matching(identifier: "remove-line").count < before }
-            wait(for: [expectation(for: fewer, evaluatedWith: nil)], timeout: 20)
+        let remove = app.buttons.matching(identifier: "remove-line")
+        while remove.count > 0 {
+            let before = remove.count
+            remove.firstMatch.tap()
+            for _ in 0..<40 where remove.count >= before { usleep(500_000) }
+            XCTAssertLessThan(remove.count, before, "A line was not removed")
         }
         XCTAssertTrue(app.staticTexts["سلّتك فارغة"].waitForExistence(timeout: 10))
     }
 
-    @MainActor func testSearchAndOtherTabs() throws {
-        XCTAssertTrue(app.buttons["burner-beige"].waitForExistence(timeout: 40))
+    func testSearchAndOtherTabs() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["burner-beige"].waitForExistence(timeout: 40), "The catalog did not load")
         app.buttons["search"].tap()
         let field = app.textFields["search-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("ورد")
-        XCTAssertTrue(app.buttons["product-caron-rose-ebene"].waitForExistence(timeout: 5))
+        let rose = app.buttons["product-caron-rose-ebene"]
+        XCTAssertTrue(rose.waitForExistence(timeout: 5))
         sleep(3)
         keep("08-search")
-        app.buttons["product-caron-rose-ebene"].tap()
+        rose.tap()
         XCTAssertTrue(app.buttons["add-to-cart"].waitForExistence(timeout: 10))
         app.tabBars.buttons["المزيد"].tap()
         sleep(1)
@@ -89,17 +86,31 @@ final class ShoppingTests: XCTestCase {
         keep("10-shop")
     }
 
-    /// Scrolls until the control sits clear of the buy bar.
-    @MainActor private func reveal(_ element: XCUIElement) {
-        let bar = app.buttons["add-to-cart"].frame.minY
-        for _ in 0..<8 where !(element.exists && element.frame.maxY < bar - 12 && element.frame.minY > 110) {
+    private func launch() -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        return app
+    }
+
+    private func any(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// Scrolls until the control sits clear of the header and the bottom bar.
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        let buy = app.buttons["add-to-cart"]
+        let bottom = (buy.exists ? buy.frame.minY : app.tabBars.firstMatch.frame.minY) - 24
+        for _ in 0..<10 {
+            if element.exists, element.frame.minY > 110, element.frame.maxY < bottom { return }
             let isAbove = element.exists && element.frame.minY <= 110
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: isAbove ? 0.35 : 0.6))
-            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: isAbove ? 0.6 : 0.35)))
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: isAbove ? 0.35 : 0.6))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: isAbove ? 0.6 : 0.35))
+            from.press(forDuration: 0.05, thenDragTo: to)
         }
     }
 
-    @MainActor private func keep(_ name: String) {
+    private func keep(_ name: String) {
         let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         picture.name = name
         picture.lifetime = .keepAlways

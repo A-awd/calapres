@@ -8,7 +8,6 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var router = router
-        @Bindable var cart = cart
         TabView(selection: Binding(get: { router.tab }, set: { router.show($0) })) {
             screen(.home, "الرئيسية", "house") { HomeView() }
             screen(.shop, "التسوق", "square.grid.2x2") { ShopView() }

@@ -207,6 +207,8 @@ private let burner = Product(
         #expect(await store.add(burner: burner, engraving: engraving, card: card), "\(store.message ?? "")")
         let cart = try #require(store.cart)
         #expect(cart.lines.count == 2)
+        // Shopify encodes the "no tracking" answer here; checkout must be opened with it.
+        #expect(cart.checkoutURL.query()?.contains("_cs=") == true, "\(cart.checkoutURL.query() ?? "no query")")
         #expect(cart.subtotal.amount == (burner.engravedVariant?.price.amount ?? 0) + GiftCard.price.amount)
         #expect(cart.lines.flatMap(\.attributes).contains(CartAttribute(key: "نص الحفر", value: "اختبار التطبيق")))
 

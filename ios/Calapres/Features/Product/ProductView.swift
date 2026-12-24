@@ -107,13 +107,17 @@ struct BuyBar: View {
     @Environment(Router.self) private var router
     let total: Money
     let isAvailable: Bool
-    let add: () async -> Bool
+    var problem: String?
+    let add: @MainActor () async -> Bool
     @State private var isAdding = false
     @State private var wasAdded = false
 
     var body: some View {
         VStack(spacing: 10) {
-            if wasAdded {
+            if let problem {
+                Label(problem, systemImage: "exclamationmark.circle").font(.rubik(15)).foregroundStyle(Palette.accent)
+                    .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("problem")
+            } else if wasAdded {
                 HStack {
                     Label("أُضيف إلى السلة", systemImage: "checkmark").foregroundStyle(Palette.ink)
                     Spacer()

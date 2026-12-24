@@ -18,7 +18,7 @@ struct HeroFilm: View {
         .accessibilityLabel("مجموعة مباخر كالابريز")
     }
 
-    private static let poster = Bundle.main.url(forResource: "hero-poster", withExtension: "jpg").flatMap { UIImage(contentsOfFile: $0.path()) }
+    private static let poster = Bundle.main.url(forResource: "hero-poster", withExtension: "jpg").flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }
 }
 
 private struct LoopingFilm: UIViewRepresentable {

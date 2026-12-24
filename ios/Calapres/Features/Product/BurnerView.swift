@@ -23,13 +23,9 @@ struct BurnerView: View {
                     VStack(alignment: .leading, spacing: 26) {
                         titles
                         colours
-                        if current.engravedVariant != nil { EngravingForm(engraving: $engraving, extra: extra) }
-                        GiftCardForm(card: $card, colour: current.burnerColour ?? .beige)
-                        if engraving.isActive { consent }
-                        if let problem {
-                            Label(problem, systemImage: "exclamationmark.circle").font(.rubik(15)).foregroundStyle(Palette.accent).id("problem")
-                                .accessibilityIdentifier("problem")
-                        }
+                        if current.engravedVariant != nil { EngravingForm(engraving: $engraving, extra: extra).id(Part.engraving) }
+                        GiftCardForm(card: $card, colour: current.burnerColour ?? .beige).id(Part.card)
+                        if engraving.isActive { consent.id(Part.consent) }
                         questions
                     }
                     .padding(.horizontal, 18)
@@ -39,10 +35,12 @@ struct BurnerView: View {
             .scrollDismissesKeyboard(.interactively)
             .maisonBar()
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                BuyBar(total: total, isAvailable: variant?.isAvailable ?? false) {
-                    problem = engraving.problem?.message ?? card.problem
-                    guard problem == nil else {
-                        withAnimation { scroll.scrollTo("problem", anchor: .center) }
+                BuyBar(total: total, isAvailable: variant?.isAvailable ?? false, problem: problem) {
+                    if let (message, part) = firstProblem {
+                        withAnimation {
+                            problem = message
+                            scroll.scrollTo(part, anchor: .center)
+                        }
                         return false
                     }
                     let added = await cart.add(burner: current, engraving: engraving, card: card)
@@ -54,6 +52,18 @@ struct BurnerView: View {
         }
         .onChange(of: engraving) { problem = nil }
         .onChange(of: card) { problem = nil }
+    }
+
+    private enum Part { case engraving, card, consent }
+
+    /// What still needs the customer, and where on the page it is.
+    private var firstProblem: (message: String, part: Part)? {
+        switch engraving.problem {
+        case nil: card.problem.map { ($0, .card) }
+        case .missingConsent where card.problem != nil: card.problem.map { ($0, .card) }
+        case .missingConsent: (Engraving.Problem.missingConsent.message, .consent)
+        case .some(let other): (other.message, .engraving)
+        }
     }
 
     private var extra: Money? {
