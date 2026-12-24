@@ -1,0 +1,29 @@
+name: iOS app
+
+on:
+  push:
+    branches: ["claude/ios-app"]
+    paths: ["ios/**", ".github/workflows/ios-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  store:
+    name: Live store contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ios/scripts/check_storefront.py | tee store.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store
+          path: store.txt
+          retention-days: 7
