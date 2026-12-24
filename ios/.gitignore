@@ -1,0 +1,7 @@
+build/
+release/
+screenshots/
+*.log
+*.xcresult
+xcuserdata/
+.swiftpm/
