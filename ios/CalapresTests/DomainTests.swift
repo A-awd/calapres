@@ -160,10 +160,11 @@ private let burner = Product(
 @Suite struct ScentNoteTests {
     @Test func matchesWholeWordsOnly() throws {
         let note = { (title: String) in ScentNote.all.first { $0.title == title } }
-        #expect(try #require(note("الفانيليا")).isIn(perfume()))
-        #expect(try #require(note("الورد")).isIn(perfume()) == false)
-        #expect(try #require(note("القرفة")).bare == "قرفة")
-        #expect(try #require(note("الفلفل الوردي")).bare == "فلفل وردي")
+        let (vanilla, rose) = (try #require(note("الفانيليا")), try #require(note("الورد")))
+        #expect(vanilla.isIn(perfume()))
+        #expect(!rose.isIn(perfume()))
+        #expect(note("القرفة")?.bare == "قرفة")
+        #expect(note("الفلفل الوردي")?.bare == "فلفل وردي")
     }
 }
 
@@ -200,12 +201,14 @@ private let burner = Product(
     }
 
     @Test func showsOnlyARealDiscount() throws {
-        #expect(try cart(399, [line("a", 399)]).discount == nil)
-        #expect(try cart(350, [line("a", 399)]).discount?.amount == 49)
+        let (full, less) = (try cart(399, [line("a", 399)]), try cart(350, [line("a", 399)]))
+        #expect(full.discount == nil)
+        #expect(less.discount?.amount == 49)
     }
 
     @Test func findsWhatIsSoldOut() throws {
-        #expect(try cart(399, [line("a", 399), line("b", 10, isAvailable: false), line("c", 0, quantity: 0)]).soldOutLines.map(\.id) == ["b", "c"])
+        let mixed = try cart(399, [line("a", 399), line("b", 10, isAvailable: false), line("c", 0, quantity: 0)])
+        #expect(mixed.soldOutLines.map(\.id) == ["b", "c"])
         #expect(CartShortage.Kind(code: "MERCHANDISE_OUT_OF_STOCK") == .soldOut)
         #expect(CartShortage.Kind(code: "MERCHANDISE_NOT_ENOUGH_STOCK") == .notEnough)
         #expect(CartShortage.Kind(code: "SOMETHING_ELSE") == nil)
@@ -294,7 +297,8 @@ private let burner = Product(
         await relaunched.bringBack()
         #expect(relaunched.cart?.lines.first?.attributes == gone.attributes, "Undo must bring back the same words")
         #expect(relaunched.removed == nil)
-        await relaunched.setQuantity(0, of: try #require(relaunched.cart?.lines.first))
+        let back = try #require(relaunched.cart?.lines.first)
+        await relaunched.setQuantity(0, of: back)
     }
 
     /// Asking for more than the store has must be told to the customer and must not leave a wrong cart behind.
