@@ -22,6 +22,9 @@ final class CatalogStore {
     /// Shows the saved catalog at once and brings prices up to date behind it.
     func refresh(force: Bool = false) async {
         if isLoading { return }
+        #if DEBUG
+        if isPretending { return }
+        #endif
         if !force, let lastRefresh, Date.now.timeIntervalSince(lastRefresh) < 300 { return }
         isLoading = true
         defer { isLoading = false }
@@ -38,4 +41,15 @@ final class CatalogStore {
             // The screen went away; the next visit refreshes.
         }
     }
+
+    #if DEBUG
+    @ObservationIgnored private var isPretending = false
+
+    /// Shows a state that the live store cannot be asked for, only for pictures of the screens.
+    func pretend(isEmpty: Bool, failure: StorefrontError?) {
+        isPretending = true
+        if isEmpty { catalog = .empty }
+        (self.failure, isLoading) = (failure, isEmpty && failure == nil)
+    }
+    #endif
 }

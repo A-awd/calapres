@@ -53,9 +53,9 @@ CART = """
 mutation Create($lines: [CartLineInput!]!) @inContext(country: SA, language: AR) {
   cartCreate(input: { lines: $lines, buyerIdentity: { countryCode: SA } }) {
     cart { id checkoutUrl totalQuantity cost { totalAmount { amount currencyCode } }
-      lines(first: 20) { nodes { id quantity attributes { key value } merchandise { ... on ProductVariant { id title product { handle title } } } } } }
+      lines(first: 20) { nodes { id quantity cost { subtotalAmount { amount } } attributes { key value } merchandise { ... on ProductVariant { id title availableForSale product { handle title } } } } } }
     userErrors { field message }
-    warnings { code message }
+    warnings { code message target }
   }
 }"""
 
@@ -112,7 +112,7 @@ def main():
     ]})["cartCreate"]
     cart = created["cart"] or {}
     # Never print the cart or line ids: they open the cart, and these logs are public.
-    print(json.dumps({"errors": created["userErrors"], "warnings": created["warnings"], "cost": cart.get("cost"),
+    print(json.dumps({"errors": created["userErrors"], "warnings": [w["code"] for w in created["warnings"]], "cost": cart.get("cost"),
                       "host": (cart.get("checkoutUrl") or "").split("?")[0].rsplit("/", 1)[0],
                       "lines": [{"title": line["merchandise"]["product"]["title"], "variant": line["merchandise"]["title"],
                                  "quantity": line["quantity"], "attributes": line["attributes"]}

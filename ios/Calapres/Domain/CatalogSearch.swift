@@ -17,13 +17,14 @@ enum PerfumeSort: String, CaseIterable, Identifiable, Sendable {
 struct PerfumeFilter: Equatable, Hashable, Sendable {
     var family: ScentFamily?
     var house: String?
+    var kind: ProductKind?
     var sort: PerfumeSort = .featured
 
     var isDefault: Bool { self == PerfumeFilter() }
 
     func apply(to products: [Product]) -> [Product] {
         let kept = products.filter { product in
-            (family.map { product.families.contains($0) } ?? true) && (house.map { product.vendor == $0 } ?? true)
+            (kind.map { product.kind == $0 } ?? true) && (family.map { product.families.contains($0) } ?? true) && (house.map { product.vendor == $0 } ?? true)
         }
         let price = { (product: Product) in product.lowestPrice?.amount ?? 0 }
         return switch sort {
@@ -31,6 +32,36 @@ struct PerfumeFilter: Equatable, Hashable, Sendable {
         case .priceAscending: kept.sorted { price($0) < price($1) }
         case .priceDescending: kept.sorted { price($0) > price($1) }
         }
+    }
+}
+
+/// A single thing you can smell in a perfume, as the store's «أبرز النفحات» line names it.
+struct ScentNote: Hashable, Identifiable, Sendable {
+    /// «القرفة»
+    let title: String
+    /// The picture's name in the asset catalogue.
+    let picture: String
+    var id: String { title }
+
+    /// «قرفة», for «فيها قرفة».
+    var bare: String { title.split(separator: " ").map { $0.hasPrefix("ال") ? String($0.dropFirst(2)) : String($0) }.joined(separator: " ") }
+
+    static let all = [
+        ScentNote(title: "القرفة", picture: "NoteCinnamon"), ScentNote(title: "الفانيليا", picture: "NoteVanilla"),
+        ScentNote(title: "الورد", picture: "NoteRose"), ScentNote(title: "الهيل", picture: "NoteCardamom"),
+        ScentNote(title: "البنفسج", picture: "NoteViolet"), ScentNote(title: "الفلفل الوردي", picture: "NotePepper"),
+        ScentNote(title: "البرقوق", picture: "NotePlum"), ScentNote(title: "التمر", picture: "NoteDate"),
+    ]
+
+    /// Whole words only: «الورد» is not in «الفلفل الوردي».
+    func isIn(_ product: Product) -> Bool {
+        let wanted = Self.words(title)
+        let parts = (product.details.note(named: "أبرز النفحات") ?? "").split(whereSeparator: { "،,؛".contains($0) })
+        return parts.contains { wanted.isSubset(of: Self.words(String($0))) }
+    }
+
+    private static func words(_ text: String) -> Set<String> {
+        Set(CatalogSearch.normalized(text).split(whereSeparator: { !$0.isLetter }).map { $0.hasPrefix("ال") ? String($0.dropFirst(2)) : String($0) })
     }
 }
 

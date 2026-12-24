@@ -1,87 +1,93 @@
 import SwiftUI
 
-/// Colours read from the live storefront theme.
+/// The approved design tokens. Quiet colours darken when the customer asks the phone for more contrast.
 enum Palette {
     static let page = Color(hex: 0xFFFEFA)
-    static let ink = Color(hex: 0x231D1A)
-    static let muted = Color(hex: 0x70665F)
-    static let rule = Color(hex: 0xE6DFD7)
-    static let border = Color(hex: 0xC5BCB4)
-    static let accent = Color(hex: 0x512131)
-    static let accentPressed = Color(hex: 0x361523)
     static let photo = Color(hex: 0xF6F5F1)
-    static let photoShadow = Color(hex: 0xDCD6CD)
-    static let engravingInk = Color(hex: 0x44271B)
-    static let engravingGround = Color(hex: 0xDFD4C3)
-    static let engravingLine = Color(hex: 0x8A776C)
+    static let field = Color(hex: 0xF2EDE4)
+    static let rule = Color(hex: 0xE6DFD7, contrast: 0x8A776C)
+    static let edge = Color(hex: 0x8A776C, contrast: 0x5C4E46)
+    static let quiet = Color(hex: 0x70665F, contrast: 0x4C433D)
+    static let ink = Color(hex: 0x231D1A)
+    static let night = Color(hex: 0x17130F)
+    /// Only for the words that will be engraved.
+    static let engraved = Color(hex: 0x44271B)
+    static let action = Color(hex: 0x512131)
+    static let actionPressed = Color(hex: 0x361523)
+    static let error = Color(hex: 0xA3331C)
 }
 
 extension Color {
     init(hex: UInt32) {
         self.init(.sRGB, red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
-}
 
-extension Font {
-    enum RubikWeight: String { case light = "Light", regular = "Regular", medium = "Medium" }
-
-    static func rubik(_ size: CGFloat, _ weight: RubikWeight = .regular, relativeTo style: TextStyle = .body) -> Font {
-        .custom("Rubik-\(weight.rawValue)", size: size, relativeTo: style)
-    }
-
-    static func bodoni(_ size: CGFloat) -> Font { .custom("BodoniModa-Regular", size: size, relativeTo: .title) }
-}
-
-/// The wine-coloured buy button.
-struct PrimaryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.rubik(17, .medium))
-            .foregroundStyle(Palette.page)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .background(configuration.isPressed ? Palette.accentPressed : Palette.accent)
-            .opacity(isEnabled ? 1 : 0.45)
-            .contentShape(.rect)
+    init(hex: UInt32, contrast: UInt32) {
+        let (usual, strong) = (UIColor(Color(hex: hex)), UIColor(Color(hex: contrast)))
+        self.init(uiColor: UIColor { $0.accessibilityContrast == .high ? strong : usual })
     }
 }
 
-/// A quiet press effect for cards and rows.
-struct PressableStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.7 : 1).contentShape(.rect)
+enum Space {
+    static let tight: CGFloat = 4, near: CGFloat = 8, close: CGFloat = 12, inner: CGFloat = 16
+    static let margin: CGFloat = 20, group: CGFloat = 24, section: CGFloat = 32, block: CGFloat = 48
+}
+
+enum Radius {
+    static let small: CGFloat = 8, field: CGFloat = 16, sheet: CGFloat = 34
+}
+
+enum Size {
+    static let touch: CGFloat = 44, main: CGFloat = 56, tag: CGFloat = 34, ring: CGFloat = 26
+}
+
+enum Motion {
+    static let press = Animation.easeOut(duration: 0.1)
+    static let choose = Animation.easeOut(duration: 0.18)
+    static let approach = Animation.spring(response: 0.4, dampingFraction: 1)
+    static let still = Animation.easeInOut(duration: 0.2)
+}
+
+/// Every text role in the app. All of them follow the phone's text size.
+enum TextRole {
+    case hero, title, heading, label, body, support, supportStrong, note, latin, proof
+
+    fileprivate var spec: (name: String, size: CGFloat, line: CGFloat, style: Font.TextStyle) {
+        switch self {
+        case .hero: ("Rubik-Light", 42, 56, .largeTitle)
+        case .title: ("Rubik-Medium", 34, 46, .largeTitle)
+        case .heading: ("Rubik-Medium", 22, 32, .title2)
+        case .label: ("Rubik-Medium", 17, 24, .headline)
+        case .body: ("Rubik-Regular", 17, 26, .body)
+        case .support: ("Rubik-Regular", 15, 23, .subheadline)
+        case .supportStrong: ("Rubik-Medium", 15, 23, .subheadline)
+        case .note: ("Rubik-Regular", 13, 20, .footnote)
+        case .proof: ("Rubik-Medium", 56, 76, .largeTitle)
+        case .latin: ("BodoniModa-Regular", 17, 22, .body)
+        }
     }
+
+    var font: Font { .custom(spec.name, size: spec.size, relativeTo: spec.style) }
+    /// Rubik's own line is 1.185 of its size; the rest is added between lines.
+    fileprivate var leading: CGFloat { max(0, spec.line - spec.size * 1.185) }
 }
 
 extension View {
-    /// The storefront's header: ivory bar with the wordmark in the middle.
-    func maisonBar(showsSearch: Bool = true) -> some View { modifier(MaisonBar(showsSearch: showsSearch)) }
+    func type(_ role: TextRole, _ colour: Color = Palette.ink) -> some View {
+        font(role.font).lineSpacing(role.leading).foregroundStyle(colour)
+    }
 }
 
-private struct MaisonBar: ViewModifier {
-    @Environment(Router.self) private var router
-    let showsSearch: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .background(Palette.page)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Palette.page, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Image(.wordmark).resizable().scaledToFit().frame(height: 18).foregroundStyle(Palette.ink)
-                        .accessibilityLabel("كالابريز")
-                }
-                if showsSearch {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { router.isSearching = true } label: { Image(systemName: "magnifyingglass") }
-                            .tint(Palette.ink)
-                            .accessibilityLabel("البحث")
-                            .accessibilityIdentifier("search")
-                    }
-                }
-            }
+/// The system's own bars, set in the brand's typeface.
+@MainActor
+enum SystemBars {
+    static func useBrandType() {
+        func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle) -> UIFont {
+            UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(name: name, size: size) ?? .preferredFont(forTextStyle: style), maximumPointSize: size * 1.6)
+        }
+        let ink = UIColor(Palette.ink)
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: font("Rubik-Medium", 34, .largeTitle), .foregroundColor: ink]
+        UINavigationBar.appearance().titleTextAttributes = [.font: font("Rubik-Medium", 17, .headline), .foregroundColor: ink]
+        UITabBarItem.appearance().setTitleTextAttributes([.font: UIFont(name: "Rubik-Medium", size: 11) ?? .systemFont(ofSize: 11)], for: .normal)
     }
 }

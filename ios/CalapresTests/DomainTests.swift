@@ -157,6 +157,64 @@ private let burner = Product(
     }
 }
 
+@Suite struct ScentNoteTests {
+    @Test func matchesWholeWordsOnly() throws {
+        let note = { (title: String) in ScentNote.all.first { $0.title == title } }
+        #expect(try #require(note("الفانيليا")).isIn(perfume()))
+        #expect(try #require(note("الورد")).isIn(perfume()) == false)
+        #expect(try #require(note("القرفة")).bare == "قرفة")
+        #expect(try #require(note("الفلفل الوردي")).bare == "فلفل وردي")
+    }
+}
+
+@Suite struct LetterReviewTests {
+    @Test func takesAShortWordApart() {
+        let review = LetterReview(" نورة ")
+        #expect(review.letters?.map(\.name) == ["نون", "واو", "راء", "تاء مربوطة"])
+        #expect(review.summary.contains("تاء مربوطة ة"))
+        #expect(LetterReview("نوره").summary.contains("هاء ه"))
+    }
+
+    @Test func listsWhatIsEasyToMistakeInLongerText() {
+        let review = LetterReview("منى وفاطمة")
+        #expect(review.letters == nil)
+        #expect(review.watches.map(\.letter) == ["ى", "ة"])
+        #expect(LetterReview("Noura").letters == nil)
+    }
+
+    @MainActor @Test func threadsStartInsideTheWord() {
+        let word = LettersProof.measure("نورة", size: 56)
+        #expect(word.centres.count == 4)
+        #expect(word.centres == word.centres.sorted(by: >), "Arabic letters run from the right")
+        #expect(word.centres.allSatisfy { $0 > 0 && $0 < word.width })
+    }
+}
+
+@Suite struct CartTests {
+    private func line(_ id: String, _ price: Decimal, quantity: Int = 1, isAvailable: Bool = true) -> CartLine {
+        CartLine(id: id, quantity: quantity, attributes: [], variantID: id, variantTitle: "", productTitle: "", productHandle: "", imageURL: nil, isAvailable: isAvailable, price: Money(amount: price))
+    }
+
+    private func cart(_ total: Decimal, _ lines: [CartLine]) throws -> Cart {
+        Cart(id: "c", checkoutURL: try #require(URL(string: "https://example.com")), totalQuantity: 1, total: Money(amount: total), lines: lines)
+    }
+
+    @Test func showsOnlyARealDiscount() throws {
+        #expect(try cart(399, [line("a", 399)]).discount == nil)
+        #expect(try cart(350, [line("a", 399)]).discount?.amount == 49)
+    }
+
+    @Test func findsWhatIsSoldOut() throws {
+        #expect(try cart(399, [line("a", 399), line("b", 10, isAvailable: false), line("c", 0, quantity: 0)]).soldOutLines.map(\.id) == ["b", "c"])
+        #expect(CartShortage.Kind(code: "MERCHANDISE_OUT_OF_STOCK") == .soldOut)
+        #expect(CartShortage.Kind(code: "MERCHANDISE_NOT_ENOUGH_STOCK") == .notEnough)
+        #expect(CartShortage.Kind(code: "SOMETHING_ELSE") == nil)
+    }
+
+    @Test(arguments: [(1, "عطر واحد"), (2, "عطران"), (3, "3 عطور"), (10, "10 عطور"), (14, "14 عطرًا"), (103, "103 عطور")])
+    func countsInArabic(count: Int, words: String) { #expect(Count.perfumes(count) == words) }
+}
+
 @Suite struct UploadTests {
     @Test func acceptsOnlyARealAddress() throws {
         let good = Data(#"{"properties":{"تصميم الحفر":"https://cdn.shopify.com/s/files/1/uploads/a.jpg"}}"#.utf8)
@@ -189,21 +247,6 @@ private let burner = Product(
         for burner in catalog.burners { #expect(burner.burnerColour != nil && burner.engravedVariant != nil, "\(burner.handle)") }
     }
 
-    /// The smoke on the first screen is decoded at the size it is shown, never larger.
-    @Test func movingPicturesOpenAtTheirShownSize() async throws {
-        let catalog = try await StorefrontClient().loadCatalog()
-        for burner in catalog.burners {
-            let address = try #require(StudioMedia.motion(for: burner))
-            let data = try await ImageLoader.shared.data(address)
-            let opened = await MovingFrames.open(data, pixels: 375)
-            let film = try #require(opened)
-            let last = await film.frame(film.delays.count - 1)
-            let longestSide = last.map { max($0.image.width, $0.image.height) }
-            #expect(longestSide == 375)
-            print("Moving picture: \(data.count / 1024) KB, \(film.delays.count) frames, \(film.delays.reduce(.zero, +))")
-        }
-    }
-
     /// The workshop opens this address, so it must hold the customer's picture.
     @Test func engravingPictureReachesTheStore() async throws {
         let catalog = try await StorefrontClient().loadCatalog()
@@ -234,12 +277,12 @@ private let burner = Product(
         card.message = "اختبار"
 
         let store = CartStore(defaults: defaults)
-        #expect(await store.add(burner: burner, engraving: engraving, card: card), "\(store.message ?? "")")
+        #expect(await store.add(burner: burner, engraving: engraving, card: card), "\(store.failure?.errorDescription ?? "")")
         let cart = try #require(store.cart)
         #expect(cart.lines.count == 2)
         // Shopify encodes the "no tracking" answer here; checkout must be opened with it.
         #expect(cart.checkoutURL.query()?.contains("_cs=") == true, "\(cart.checkoutURL.query() ?? "no query")")
-        #expect(cart.subtotal.amount == (burner.engravedVariant?.price.amount ?? 0) + GiftCard.price.amount)
+        #expect(cart.total.amount == (burner.engravedVariant?.price.amount ?? 0) + GiftCard.price.amount)
         #expect(cart.lines.flatMap(\.attributes).contains(CartAttribute(key: "نص الحفر", value: "اختبار التطبيق")))
 
         let relaunched = CartStore(defaults: defaults)
@@ -247,5 +290,31 @@ private let burner = Product(
         #expect(relaunched.cart?.id == cart.id)
         for line in relaunched.cart?.lines ?? [] { await relaunched.setQuantity(0, of: line) }
         #expect(relaunched.isEmpty)
+        let gone = try #require(relaunched.removed)
+        await relaunched.bringBack()
+        #expect(relaunched.cart?.lines.first?.attributes == gone.attributes, "Undo must bring back the same words")
+        #expect(relaunched.removed == nil)
+        await relaunched.setQuantity(0, of: try #require(relaunched.cart?.lines.first))
+    }
+
+    /// Asking for more than the store has must be told to the customer and must not leave a wrong cart behind.
+    @Test func moreThanTheStoreHas() async throws {
+        let name = "test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let catalog = try await StorefrontClient().loadCatalog()
+        let variant = try #require(catalog.perfumes.first(where: \.isAvailable)?.variants.first(where: \.isAvailable))
+        let store = CartStore(defaults: defaults)
+        #expect(await store.add([CartLineDraft(variantID: variant.id)]))
+        let line = try #require(store.cart?.lines.first)
+        await store.setQuantity(5000, of: line)
+        let after = try #require(store.cart?.lines.first)
+        if after.quantity == 5000 {
+            print("Stock: the store does not limit this perfume")
+        } else {
+            print("Stock: kept \(after.quantity), told as \(String(describing: store.shortage(of: after)))")
+            #expect(store.shortage(of: after) != nil)
+        }
+        for line in store.cart?.lines ?? [] { await store.setQuantity(0, of: line) }
     }
 }

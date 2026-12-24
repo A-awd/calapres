@@ -1,34 +1,34 @@
 import Observation
 import SwiftUI
 
-enum AppTab: Hashable, CaseIterable { case home, shop, favorites, cart, more }
+enum AppTab: String, Hashable, CaseIterable { case burner, perfumes, cart, more }
 
 enum Route: Hashable {
-    case burners
     case perfumes(PerfumeFilter)
-    case hair
-    case everything
-    case product(String)
+    case favorites
 }
 
 /// One navigation path per tab, so each tab keeps its place.
 @MainActor @Observable
 final class Router {
-    var tab: AppTab = .home
+    var tab: AppTab = .burner
     var paths: [AppTab: [Route]] = [:]
     var isSearching = false
+    /// Changes when every open page over the tabs should close.
+    private(set) var closings = 0
 
     func path(for tab: AppTab) -> Binding<[Route]> {
         Binding(get: { self.paths[tab] ?? [] }, set: { self.paths[tab] = $0 })
     }
 
-    func open(_ route: Route) {
-        isSearching = false
-        paths[tab, default: []].append(route)
+    func open(_ route: Route, in tab: AppTab? = nil) {
+        if let tab { show(tab) }
+        paths[self.tab, default: []].append(route)
     }
 
     func show(_ tab: AppTab) {
         isSearching = false
+        closings += 1
         // Tapping the current tab again goes back to its first screen.
         if self.tab == tab { paths[tab] = [] }
         self.tab = tab

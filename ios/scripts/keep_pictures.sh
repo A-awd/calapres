@@ -7,7 +7,7 @@ mkdir -p "$FOLDER"
 
 xcrun simctl bootstatus "$PHONE" > /dev/null
 xcrun simctl status_bar "$PHONE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-# The film and the moving smoke are drawn by the processor here and leave no time for anything else.
+# Pictures are of screens at rest.
 xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
 echo "Reduce Motion: $(xcrun simctl spawn "$PHONE" defaults read com.apple.Accessibility ReduceMotionEnabled)"
 xcrun simctl install "$PHONE" "$APP"
@@ -28,40 +28,41 @@ picture() {
   echo "$name after $((SECONDS - start)) s"
 }
 
-picture 01-home -open home
-picture 02-home-burners -open home -scroll 540
-picture 03-home-perfumes -open home -scroll 1200
-picture 04-home-families -open home -scroll 2300
-picture 05-burner -open burner/beige
-picture 06-burner-engraving -open burner/beige -scroll 620
-picture 07-perfumes -open perfumes
-# Together these three show every perfume, so an empty place in the list is seen.
-picture 07-perfumes-middle -open perfumes -scroll 700
-picture 07-perfumes-end -open perfumes -scroll 1500
-picture 08-perfume -open product/chanel-coromandel
-picture 09-perfume-notes -open product/chanel-coromandel -scroll 500
-picture 10-shop -open shop
-picture 11-favorites -open favorites
-picture 12-cart-empty -open cart
-picture 13-more -open more
-picture 14-search -open search
-
-# The home page as it moves: first the film, then the smoke rising from the three burners.
-film() {
-  local name=$1
-  shift
-  xcrun simctl launch --terminate-running-process "$PHONE" com.calapres.app "$@" > /dev/null
-  sleep 15
-  perl -e 'alarm shift; exec @ARGV' 60 xcrun simctl io "$PHONE" recordVideo --codec h264 --force "$FOLDER/$name.mp4" > /dev/null 2>&1 &
-  local recorder=$!
-  sleep 8
-  kill -INT "$recorder"
-  wait "$recorder"
-  echo "$name $(du -h "$FOLDER/$name.mp4" | cut -f1)"
-}
-set -m # A recording only ends well when it can be interrupted.
-xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false
-film 15-home-moving -open home
-film 16-smoke-moving -open home -scroll 540
-xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+picture 01-start -open start
+picture 02-start-colours -open start -scroll 900
+picture 03-start-end -open start -scroll 5000
+picture 04-start-offline -open start/offline
+picture 05-burner -open burner
+picture 06-burner-words -open burner/words
+picture 07-burner-gray -open burner/gray
+picture 08-burner-card -open burner/card
+picture 09-burner-review -open burner/review
+picture 10-perfumes -open perfumes
+picture 11-perfumes-all -open perfumes/all
+# With the first, this one shows every perfume, so an empty place in the list is seen.
+picture 12-perfumes-end -open perfumes/all -scroll 5000
+picture 13-perfumes-none -open perfumes/none
+picture 14-perfumes-loading -open perfumes/loading
+picture 15-perfumes-first-offline -open perfumes/first-offline
+picture 16-perfumes-store-down -open perfumes/store-down
+picture 17-perfumes-saved -open perfumes/saved
+picture 18-cart-empty -open cart
+picture 19-cart-full -open cart/full
+picture 20-cart-undo -open cart/undo
+picture 21-cart-sold-out -open cart/sold-out
+picture 22-cart-failed -open cart/failed
+picture 23-order-engraved -open order/engraved
+picture 24-order-perfume -open order/perfume
+picture 25-more -open more
+picture 26-more-end -open more -scroll 5000
+picture 27-favorites-empty -open more/favorites
+picture 28-favorites -open more/saved
+picture 29-search -open search
+# The same screens for somebody who needs very large text.
+xcrun simctl ui "$PHONE" content_size accessibility-large
+picture 30-large-start -open start
+picture 31-large-burner -open burner/words
+picture 32-large-perfumes -open perfumes/all
+picture 33-large-cart -open cart/full
+xcrun simctl ui "$PHONE" content_size large
 xcrun simctl terminate "$PHONE" com.calapres.app > /dev/null 2>&1 || true

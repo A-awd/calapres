@@ -1,10 +1,10 @@
 Calapres is a native shopping app for our own Shopify store, calapres.com. It sells physical goods only (home incense burners and perfumes), so purchases use the store's own checkout and not In-App Purchase.
 
 No sign-in is needed. To see the whole flow:
-1. Home, tap a burner (مجموعة المباخر).
-2. Under التخصيص choose نص, type a name, and tick the confirmation at the bottom.
-3. Optionally turn on أضف كرت إهداء and write a message.
-4. Tap أضف إلى السلة, then عرض السلة, then إتمام الشراء to open the checkout page.
+1. On the first screen tap المس الاسم (or اكتب الاسم), type a name and choose a colour.
+2. Optionally turn on كرت إهداء مطبوع and write a message on the card.
+3. Tap راجع الحروف, tick the confirmation, then أضف إلى السلة.
+4. Tap افتح السلة, then إتمام الشراء to open the checkout page.
 
 Photos: the photo picker is used only when a customer attaches a design to engrave. The picture goes to our store with that order.
 

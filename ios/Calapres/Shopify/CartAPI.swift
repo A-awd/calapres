@@ -49,20 +49,30 @@ extension StorefrontClient {
     private func change(_ name: String, arguments: String, call: String, variables: some Encodable & Sendable) async throws -> Cart {
         let operation = """
         mutation Change(\(arguments)) \(Self.context) {
-          change: \(name)(\(call)) { cart { ...CartFields } userErrors { message } }
+          change: \(name)(\(call)) { cart { ...CartFields } userErrors { message } warnings { code target } }
         }
         """
         let change = try await send(operation + Self.cartFields, variables: variables, as: ChangeData.self).change
         if let message = change?.userErrors.first?.message { throw StorefrontError.rejected(message) }
-        guard let cart = change?.cart?.cart else { throw StorefrontError.unavailable }
+        guard var cart = change?.cart?.cart else { throw StorefrontError.unavailable }
+        cart.shortages = (change?.warnings ?? []).compactMap(\.shortage)
         return cart
     }
 
     private struct ChangeData: Decodable {
         struct Change: Decodable {
             struct UserError: Decodable { let message: String }
+            /// Shopify answers a sold-out piece with a warning and no error, so both are read.
+            struct Warning: Decodable {
+                let code: String
+                let target: String?
+
+                var shortage: CartShortage? { CartShortage.Kind(code: code).map { CartShortage(lineID: target, kind: $0) } }
+            }
+
             let cart: CartNode?
             let userErrors: [UserError]
+            let warnings: [Warning]?
         }
 
         let change: Change?
@@ -84,13 +94,13 @@ extension StorefrontClient {
 
     fragment CartFields on Cart {
       id checkoutUrl totalQuantity
-      cost { subtotalAmount { amount currencyCode } }
+      cost { totalAmount { amount currencyCode } }
       lines(first: 50) {
         nodes {
           id quantity
           attributes { key value }
-          cost { totalAmount { amount currencyCode } }
-          merchandise { ... on ProductVariant { id title image { url } product { handle title } } }
+          cost { subtotalAmount { amount currencyCode } }
+          merchandise { ... on ProductVariant { id title availableForSale image { url } product { handle title } } }
         }
       }
     }
@@ -98,15 +108,16 @@ extension StorefrontClient {
 }
 
 private struct CartNode: Decodable {
-    struct Cost: Decodable { let subtotalAmount: MoneyNode }
+    struct Cost: Decodable { let totalAmount: MoneyNode }
     struct Line: Decodable {
-        struct Cost: Decodable { let totalAmount: MoneyNode }
+        struct Cost: Decodable { let subtotalAmount: MoneyNode }
         struct Attribute: Decodable { let key: String; let value: String? }
         struct Merchandise: Decodable {
             struct Image: Decodable { let url: URL }
             struct Product: Decodable { let handle: String; let title: String }
             let id: String
             let title: String
+            let availableForSale: Bool
             let image: Image?
             let product: Product
         }
@@ -126,14 +137,14 @@ private struct CartNode: Decodable {
 
     var cart: Cart {
         Cart(
-            id: id, checkoutURL: checkoutUrl, totalQuantity: totalQuantity, subtotal: cost.subtotalAmount.money,
+            id: id, checkoutURL: checkoutUrl, totalQuantity: totalQuantity, total: cost.totalAmount.money,
             lines: lines.nodes.map { line in
                 CartLine(
                     id: line.id, quantity: line.quantity,
                     attributes: line.attributes.compactMap { attribute in attribute.value.map { CartAttribute(key: attribute.key, value: $0) } },
                     variantID: line.merchandise.id, variantTitle: line.merchandise.title,
                     productTitle: line.merchandise.product.title, productHandle: line.merchandise.product.handle,
-                    imageURL: line.merchandise.image?.url, total: line.cost.totalAmount.money
+                    imageURL: line.merchandise.image?.url, isAvailable: line.merchandise.availableForSale, price: line.cost.subtotalAmount.money
                 )
             }
         )

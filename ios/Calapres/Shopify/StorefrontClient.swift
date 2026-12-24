@@ -3,12 +3,16 @@ import Foundation
 enum StorefrontError: LocalizedError, Equatable {
     case offline
     case unavailable
+    case soldOut
+    case notEnough
     case rejected(String)
 
     var errorDescription: String? {
         switch self {
-        case .offline: "لا يوجد اتصال بالإنترنت. تحقق من الشبكة ثم حاول مرة أخرى."
-        case .unavailable: "تعذر الوصول إلى المتجر الآن. حاول مرة أخرى بعد قليل."
+        case .offline: "لا يوجد اتصال بالإنترنت"
+        case .unavailable: "المتجر لا يستجيب الآن"
+        case .soldOut: "نفد الآن"
+        case .notEnough: "لا تتوفر كمية أكبر الآن"
         case .rejected(let message): message
         }
     }

@@ -34,10 +34,12 @@ The owner decides the design in stages, and new screens are built only after the
 - System, approved the same day: one file of colours, text styles, spacing, radii and
   motion. Four tabs (المبخرة، العطور، السلة، المزيد) with the favourites inside المزيد, one
   error colour `#A3331C`, and a review of the letters before the cart.
-- All screens and states: drawn, waiting for approval. New behaviour they bring: the steps
-  of the order after payment, undo after removing a line, one tap to drop a sold-out perfume
-  and go on, errors beside their place, and a perfume list kept on the phone for use offline.
-  Checkout, prices and products stay as they are.
+- All screens and states: approved 24 December 2026, and built after that. New behaviour they
+  bring: the steps of the order after payment, undo after removing a line, one tap to drop a
+  sold-out perfume and go on, errors beside their place, and a notice that the list shown
+  offline is the one saved on the phone. Checkout, prices and products stay as they are.
+- The owner approved the same day that the photographs of the approved screens (the three
+  burners and the perfume scenes) are kept in this public repository. Only those.
 
 ## Tests and pictures
 

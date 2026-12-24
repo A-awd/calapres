@@ -3,64 +3,138 @@ import SwiftUI
 
 struct CartView: View {
     @Environment(CartStore.self) private var store
-    @Environment(Router.self) private var router
     @State private var checkout: CheckoutVisit?
     @State private var isOrdered = false
+    @State private var checkoutFailed = false
 
     var body: some View {
         Group {
             if let cart = store.cart, !cart.lines.isEmpty {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("سلّة التسوّق").font(.rubik(28, relativeTo: .title)).foregroundStyle(Palette.ink).padding(.bottom, 12).accessibilityAddTraits(.isHeader)
-                        ForEach(cart.lines) { CartRow(line: $0) }
+                    VStack(spacing: 0) {
+                        ForEach(cart.lines) { line in
+                            Rule()
+                            CartRow(line: line)
+                        }
                     }
-                    .padding(16)
+                    .padding(.horizontal, Space.margin).padding(.top, Space.near).padding(.bottom, Space.group)
                 }
                 .refreshable { await store.restore() }
                 .safeAreaInset(edge: .bottom, spacing: 0) { summary(cart) }
                 .task(id: cart.checkoutURL) { ShopifyCheckout.preload(checkout: cart.checkoutURL) }
             } else {
-                ScrollView {
-                    EmptyMessage(symbol: "bag", title: "سلّتك فارغة", text: "أضف مبخرة أو عطرًا وسيظهر هنا.", buttonTitle: "ابدأ التسوق") { router.show(.shop) }
-                        .padding(.top, 110)
-                }
+                EmptyCart().safeAreaInset(edge: .bottom) { news.padding(Space.margin) }
             }
         }
-        .maisonBar()
+        .background(Palette.page)
+        .animation(Motion.choose, value: store.removed)
+        .animation(Motion.choose, value: checkoutFailed)
+        .navigationTitle("السلة")
+        .toolbar { pieces }
+        .task(id: store.removed) {
+            guard store.removed != nil else { return }
+            try? await Task.sleep(for: .seconds(8))
+            if !Task.isCancelled { store.forgetRemoved() }
+        }
+        .onChange(of: store.isWorking) { if store.isWorking { checkoutFailed = false } }
         .sheet(item: $checkout, onDismiss: finish) { visit in
             ShopifyCheckout(checkout: visit.url)
-                .appearance(.storefront(colors: CheckoutColors(progressIndicatorColor: UIColor(Palette.accent))))
+                .appearance(.storefront(colors: CheckoutColors(progressIndicatorColor: UIColor(Palette.action))))
                 .onComplete { _ in isOrdered = true }
                 .onDismiss { checkout = nil }
                 .onFail { _ in
                     checkout = nil
-                    store.message = "تعذر فتح صفحة الدفع. سلتك محفوظة، حاول مرة أخرى."
+                    checkoutFailed = true
                 }
                 .ignoresSafeArea()
+        }
+        .fullScreenCover(isPresented: Binding(get: { store.placed != nil }, set: { if !$0 { store.closeOrder() } })) {
+            if let order = store.placed { OrderPlacedView(order: order) }
+        }
+    }
+
+    @ToolbarContentBuilder private var pieces: some ToolbarContent {
+        if #available(iOS 26, *) {
+            ToolbarItem(placement: .topBarTrailing) { count }.sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarTrailing) { count }
+        }
+    }
+
+    private var count: some View { Text(Count.pieces(store.count)).type(.support, Palette.quiet).fixedSize() }
+
+    /// What just happened to the cart, right above the step it matters for.
+    @ViewBuilder private var news: some View {
+        if checkoutFailed {
+            Message(symbol: "exclamationmark.circle", title: "تعذّر فتح صفحة الدفع", text: "سلتك محفوظة كما هي.", isError: true)
+        } else if let failure = store.failure {
+            Message(symbol: failure == .offline ? "wifi.slash" : "exclamationmark.circle", title: failure.errorDescription ?? "", text: "سلتك محفوظة كما هي.", isError: failure != .offline, link: "حسنًا") { store.clearFailure() }
+        } else if let line = store.removed {
+            Message(symbol: "trash", title: "أزلنا \(line.shortTitle)", text: line.displayVariantOfPerfume, link: "تراجع") { Task { await store.bringBack() } }
         }
     }
 
     private func summary(_ cart: Cart) -> some View {
-        VStack(spacing: 12) {
-            HStack {
-                Text("الإجمالي").foregroundStyle(Palette.muted)
-                Spacer()
-                Text(cart.subtotal.formatted).font(.rubik(20, .medium)).foregroundStyle(Palette.ink).accessibilityIdentifier("cart-total")
+        VStack(spacing: Space.close) {
+            news.padding(.horizontal, Space.margin)
+            VStack(spacing: 0) {
+                Rule()
+                VStack(spacing: Space.tight) {
+                    if let discount = cart.discount { row("الخصم") { Text(discount.formatted).type(.support) } }
+                    row("الشحن داخل السعودية") { Text("مجاني").type(.support) }
+                    HStack {
+                        Text("الإجمالي").type(.label)
+                        Spacer(minLength: Space.close)
+                        if store.isWorking {
+                            HStack(spacing: Space.near) { ProgressView(); Text("نحدّث السلة").type(.support, Palette.quiet) }
+                        } else {
+                            Text(cart.total.formatted).type(.heading).accessibilityIdentifier("cart-total")
+                        }
+                    }
+                    .frame(minHeight: 36)
+                    Text("العنوان وطريقة الدفع في الخطوة التالية.").type(.note, Palette.quiet).frame(maxWidth: .infinity, alignment: .leading)
+                    step(cart).padding(.top, Space.near)
+                }
+                .padding(.horizontal, Space.margin).padding(.vertical, Space.close)
             }
-            .font(.rubik(16))
-            Text("يُحسب الشحن في صفحة الدفع.").font(.rubik(13, relativeTo: .caption)).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .leading)
-            Button { checkout = CheckoutVisit(url: cart.checkoutURL) } label: { Text("إتمام الشراء") }
-                .buttonStyle(PrimaryButtonStyle()).disabled(store.isWorking).accessibilityIdentifier("checkout")
+            .background(Palette.page)
         }
-        .padding(16).background(Palette.page)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.rule).frame(height: 1) }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    private func row(_ title: String, @ViewBuilder value: () -> some View) -> some View {
+        HStack {
+            Text(title).type(.support, Palette.quiet)
+            Spacer(minLength: Space.close)
+            value()
+        }
+    }
+
+    @ViewBuilder private func step(_ cart: Cart) -> some View {
+        let gone = cart.soldOutLines
+        if gone.isEmpty {
+            Button(checkoutFailed ? "أعد المحاولة" : "إتمام الشراء") { open(cart) }
+                .buttonStyle(.main).allowsHitTesting(!store.isWorking).accessibilityIdentifier("checkout")
+        } else if gone.count < cart.lines.count {
+            Button(gone.count == 1 ? "أزله وأكمل الشراء" : "أزل ما نفد وأكمل الشراء") {
+                Task { if await store.removeSoldOut(), let cart = store.cart, !cart.lines.isEmpty { open(cart) } }
+            }
+            .buttonStyle(.main).allowsHitTesting(!store.isWorking).accessibilityIdentifier("remove-sold-out")
+        } else {
+            Button("إتمام الشراء") {}.buttonStyle(.main).disabled(true)
+        }
+    }
+
+    private func open(_ cart: Cart) {
+        checkoutFailed = false
+        store.forgetRemoved()
+        checkout = CheckoutVisit(url: cart.checkoutURL)
     }
 
     private func finish() {
         if isOrdered {
             isOrdered = false
-            store.forget()
+            store.finishOrder()
         } else {
             Task { await store.restore() }
         }
@@ -72,67 +146,47 @@ private struct CheckoutVisit: Identifiable {
     var id: URL { url }
 }
 
-private struct CartRow: View {
-    @Environment(CatalogStore.self) private var catalog
-    @Environment(CartStore.self) private var store
+private struct EmptyCart: View {
     @Environment(Router.self) private var router
-    let line: CartLine
-
-    private var product: Product? { catalog.catalog.product(handle: line.productHandle) }
+    @Environment(BurnerOrder.self) private var order
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Button { if let product { router.open(.product(product.handle)) } } label: { picture.frame(width: 96, height: 96) }
-                .buttonStyle(.plain).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(product?.arabicTitle ?? line.productTitle).font(.rubik(16)).foregroundStyle(Palette.ink)
-                if let variant = line.displayVariant { Text(variant).font(.rubik(14)).foregroundStyle(Palette.muted) }
-                ForEach(line.visibleAttributes, id: \.self) { attribute in
-                    if attribute.key == "تصميم الحفر" {
-                        Text("التصميم مرفق").font(.rubik(13, relativeTo: .footnote)).foregroundStyle(Palette.muted)
-                    } else if attribute.key != "اسم ملف التصميم" {
-                        Text(verbatim: "\(attribute.key): \(attribute.value)").font(.rubik(13, relativeTo: .footnote)).foregroundStyle(Palette.muted)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Button(action: write) {
+                    Color.clear.aspectRatio(402 / 372, contentMode: .fit)
+                        .overlay {
+                            GeometryReader { space in
+                                let scale = space.size.width / 402
+                                ZStack(alignment: .topLeading) {
+                                    PlacedPhoto(colour: .beige, place: PhotoPlace(x: -52 * scale, y: -372 * scale, width: 500 * scale))
+                                    HStack(spacing: Space.near) { TouchRing(); Text("المس الاسم").type(.supportStrong, Palette.page).lineLimit(1).dynamicTypeSize(...DynamicTypeSize.large) }
+                                        .offset(x: 278 * scale, y: 184 * scale)
+                                }
+                                .frame(width: space.size.width, height: space.size.height, alignment: .topLeading).clipped()
+                                .environment(\.layoutDirection, .leftToRight)
+                            }
+                        }
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain).accessibilityLabel("المس الاسم على المبخرة")
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    Text("سلّتك فارغة").type(.heading).accessibilityAddTraits(.isHeader)
+                    Text("اكتب اسمًا على مبخرة، أو اختر عطرًا.").type(.support, Palette.quiet)
+                    HStack(spacing: Space.near) {
+                        Button("اكتب الاسم", action: write).buttonStyle(.main)
+                        Button("العطور") { router.show(.perfumes) }.buttonStyle(.main(.soft))
                     }
+                    .padding(.top, Space.inner)
                 }
-                HStack {
-                    stepper
-                    Spacer(minLength: 8)
-                    Text(line.total.formatted).font(.rubik(16, .medium)).foregroundStyle(Palette.ink)
-                }
-                .padding(.top, 6)
-                Button("إزالة") { Task { await store.setQuantity(0, of: line) } }
-                    .font(.rubik(14, relativeTo: .footnote)).underline().foregroundStyle(Palette.muted).frame(minHeight: 36)
-                    .accessibilityLabel("إزالة \(line.productTitle)").accessibilityIdentifier("remove-line")
+                .padding(.horizontal, Space.margin).padding(.vertical, Space.group)
             }
-        }
-        .padding(.vertical, 18)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.rule).frame(height: 1) }
-        .disabled(store.isWorking)
-    }
-
-    @ViewBuilder private var picture: some View {
-        if let product {
-            ProductPhoto(product: product, width: 96)
-        } else {
-            Palette.photo.overlay {
-                if let url = line.imageURL { StoreImage(url: url, width: 96) } else { Image(.monogram).resizable().scaledToFit().foregroundStyle(Palette.muted).padding(22) }
-            }
+            .padding(.top, Space.close)
         }
     }
 
-    private var stepper: some View {
-        HStack(spacing: 0) {
-            step("minus", "تقليل الكمية") { line.quantity - 1 }
-            Text("\(line.quantity)").font(.rubik(15)).foregroundStyle(Palette.ink).frame(minWidth: 26).accessibilityLabel("الكمية \(line.quantity)")
-            step("plus", "زيادة الكمية") { line.quantity + 1 }
-        }
-        .overlay { Rectangle().stroke(Palette.border, lineWidth: 1) }
-    }
-
-    private func step(_ symbol: String, _ label: String, quantity: @escaping () -> Int) -> some View {
-        Button { Task { await store.setQuantity(quantity(), of: line) } } label: {
-            Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(Palette.ink).frame(width: 40, height: 40).contentShape(.rect)
-        }
-        .buttonStyle(.plain).accessibilityLabel(label)
+    private func write() {
+        router.show(.burner)
+        order.open()
     }
 }

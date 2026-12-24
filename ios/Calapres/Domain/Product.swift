@@ -75,6 +75,9 @@ struct Product: Identifiable, Hashable, Codable, Sendable {
     /// What a card or list row shows first: the studio picture where the store uses one.
     var primaryImageURL: URL? { StudioMedia.photo(for: self) ?? imageURLs.first }
 
+    /// «شانيل» for «Chanel».
+    var houseTitle: String { Self.arabicHouses[vendor] ?? vendor }
+
     private static let arabicHouses = [
         "Chanel": "شانيل", "Dior": "ديور", "Atelier des Ors": "أتيليه دي أور",
         "Parfums de Marly": "بارفان دو مارلي", "Yves Saint Laurent": "إيف سان لوران",
@@ -82,8 +85,10 @@ struct Product: Identifiable, Hashable, Codable, Sendable {
     ]
 }
 
-enum BurnerColour: String, CaseIterable, Sendable {
+enum BurnerColour: String, CaseIterable, Identifiable, Sendable {
     case gray, beige, white
+
+    var id: String { rawValue }
 
     init?(name: String) {
         switch name {
@@ -91,6 +96,15 @@ enum BurnerColour: String, CaseIterable, Sendable {
         case "البيج": self = .beige
         case "الأبيض": self = .white
         default: return nil
+        }
+    }
+
+    /// «بيج», as the colour is named beside a swatch.
+    var title: String {
+        switch self {
+        case .gray: "رمادي"
+        case .beige: "بيج"
+        case .white: "أبيض"
         }
     }
 

@@ -1,12 +1,11 @@
 import SafariServices
 import SwiftUI
 
-enum InfoPage: String, CaseIterable, Identifiable {
-    case about = "pages/about"
-    case faq = "pages/faq"
-    case contact = "pages/contact"
+enum InfoPage: String, Identifiable {
     case shipping = "policies/shipping-policy"
     case refund = "policies/refund-policy"
+    case faq = "pages/faq"
+    case about = "pages/about"
     case privacy = "policies/privacy-policy"
     case terms = "policies/terms-of-service"
 
@@ -15,69 +14,106 @@ enum InfoPage: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .about: "من نحن"
+        case .shipping: "الشحن"
+        case .refund: "الاسترجاع"
         case .faq: "الأسئلة الشائعة"
-        case .contact: "تواصل معنا"
-        case .shipping: "سياسة الشحن"
-        case .refund: "سياسة الاسترجاع"
-        case .privacy: "سياسة الخصوصية"
+        case .about: "من نحن"
+        case .privacy: "الخصوصية"
         case .terms: "شروط الخدمة"
         }
     }
 }
 
 struct MoreView: View {
+    @Environment(CatalogStore.self) private var catalog
+    @Environment(FavoritesStore.self) private var favorites
+    @Environment(Router.self) private var router
     @Environment(\.openURL) private var openURL
     @State private var page: InfoPage?
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 34) {
+            VStack(alignment: .leading, spacing: Space.group) {
                 VStack(spacing: 0) {
-                    row("تواصل معنا بواتساب", symbol: "message") { openURL(URL(string: "https://wa.me/966508727687")!) }
-                    row("راسلنا بالبريد", symbol: "envelope") { openURL(URL(string: "mailto:info@calapres.com")!) }
+                    row("المفضلة", symbol: "heart", side: { saved }) { router.open(.favorites) }.accessibilityIdentifier("favorites")
+                    Rule()
                 }
-                VStack(spacing: 0) {
-                    ForEach(InfoPage.allCases) { item in row(item.title, symbol: "chevron.forward") { page = item } }
+                section("تواصل معنا") {
+                    row("واتساب", symbol: "message", side: { address("050 872 7687") }) { openURL(Contact.whatsApp) }
+                    row("البريد", symbol: "envelope", side: { address("info@calapres.com") }) { openURL(Contact.mail) }
                 }
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("تابعنا").font(.rubik(15)).foregroundStyle(Palette.muted)
-                    HStack(spacing: 22) {
+                section("الطلب") { pages([.shipping, .refund, .faq]) }
+                section("عن كالابريز") {
+                    pages([.about, .privacy, .terms])
+                    Rule()
+                    HStack {
                         social("Instagram", "https://www.instagram.com/calapres")
+                        Spacer()
                         social("TikTok", "https://www.tiktok.com/@calapres")
+                        Spacer()
                         social("Snapchat", "https://www.snapchat.com/add/calapres")
                     }
+                    .frame(minHeight: Size.main).environment(\.layoutDirection, .leftToRight)
+                    Rule()
                 }
-                VStack(spacing: 16) {
-                    Image(.monogram).resizable().scaledToFit().frame(height: 72).foregroundStyle(Palette.ink)
-                    Text("الرقم الوطني الموحد: 7025878104")
-                    Text("الإصدار \(version)")
+                VStack(spacing: Space.tight) {
+                    Image(.monogram).resizable().scaledToFit().frame(height: 48).foregroundStyle(Palette.engraved).padding(.bottom, Space.near).accessibilityHidden(true)
+                    Text(verbatim: "الرقم الوطني الموحد: 7025878104")
+                    Text(verbatim: "الإصدار \(version)")
                 }
-                .font(.rubik(13, relativeTo: .caption)).foregroundStyle(Palette.muted).frame(maxWidth: .infinity).padding(.top, 10)
+                .type(.note, Palette.quiet).frame(maxWidth: .infinity)
             }
-            .padding(18)
+            .padding(.horizontal, Space.margin).padding(.top, Space.near).padding(.bottom, Space.section)
         }
-        .maisonBar()
+        .background(Palette.page)
+        .navigationTitle("المزيد")
         .sheet(item: $page) { SafariView(url: $0.url).ignoresSafeArea() }
+        .onChange(of: router.closings) { page = nil }
     }
 
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
 
-    private func social(_ name: String, _ address: String) -> some View {
-        Button(name) { openURL(URL(string: address)!) }.font(.rubik(16)).foregroundStyle(Palette.ink).frame(minHeight: 44)
+    private var saved: some View {
+        HStack(spacing: Space.tight) {
+            ForEach(Array(favorites.products(in: catalog.catalog).prefix(3))) { Thumbnail(product: $0, width: 28, height: 36) }
+        }
     }
 
-    private func row(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Text(title).font(.rubik(17))
-                Spacer()
-                Image(systemName: symbol).font(.system(size: 14, weight: .light)).foregroundStyle(Palette.muted)
-            }
-            .foregroundStyle(Palette.ink).frame(minHeight: 56)
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.rule).frame(height: 1) }
+    private func section(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).type(.heading).accessibilityAddTraits(.isHeader).padding(.bottom, Space.near)
+            rows()
         }
-        .buttonStyle(PressableStyle())
+    }
+
+    private func pages(_ pages: [InfoPage]) -> some View {
+        ForEach(pages) { item in row(item.title, side: { EmptyView() }) { page = item } }
+    }
+
+    private func address(_ text: String) -> some View {
+        Text(verbatim: text).type(.support, Palette.quiet).environment(\.layoutDirection, .leftToRight).lineLimit(1).minimumScaleFactor(0.7)
+    }
+
+    private func social(_ name: String, _ address: String) -> some View {
+        LinkButton(name) { openURL(URL(string: address)!) }
+    }
+
+    private func row(_ title: String, symbol: String? = nil, @ViewBuilder side: () -> some View, action: @escaping () -> Void) -> some View {
+        let side = side()
+        return VStack(spacing: 0) {
+            Rule()
+            Button(action: action) {
+                HStack(spacing: Space.close) {
+                    if let symbol { Image(systemName: symbol).font(.system(size: 20)).foregroundStyle(Palette.action).frame(width: 26) }
+                    Text(title).type(.body)
+                    Spacer(minLength: Space.near)
+                    side
+                    Image(systemName: "chevron.forward").font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.quiet)
+                }
+                .frame(minHeight: Size.main)
+            }
+            .buttonStyle(PressableStyle())
+        }
     }
 }
 
@@ -86,7 +122,7 @@ private struct SafariView: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> SFSafariViewController {
         let controller = SFSafariViewController(url: url)
-        controller.preferredControlTintColor = UIColor(Palette.accent)
+        controller.preferredControlTintColor = UIColor(Palette.action)
         return controller
     }
 
