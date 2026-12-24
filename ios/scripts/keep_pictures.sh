@@ -35,6 +35,9 @@ picture 04-home-families -open home -scroll 2300
 picture 05-burner -open burner/beige
 picture 06-burner-engraving -open burner/beige -scroll 620
 picture 07-perfumes -open perfumes
+# Together these three show every perfume, so an empty place in the list is seen.
+picture 07-perfumes-middle -open perfumes -scroll 700
+picture 07-perfumes-end -open perfumes -scroll 1500
 picture 08-perfume -open product/chanel-coromandel
 picture 09-perfume-notes -open product/chanel-coromandel -scroll 500
 picture 10-shop -open shop
