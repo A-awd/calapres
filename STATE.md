@@ -1,3 +1,19 @@
+## 2026-12-24 — Native iPhone app, first design stage waits for the owner's choice
+
+[Decision 0061](decisions/0061-native-iphone-app.md). The app is only on the branch claude/ios-app.
+main, the live theme and the store settings are unchanged. Commit aa88f7d passed the Release
+build (11 MB), the live store contract, 19 unit and live tests, 14 screen pictures and a full
+shopping walk in the simulator. No checkout was opened and no order was placed. The pictures
+and logs are on claude/ios-app-results.
+
+The owner asked for a staged redesign with a stop after each stage. The first stage is
+delivered: ten problems in the current screens and three directions, السطر, الكلمة بجانب القطعة
+and المس الصورة. The third is recommended, with the letter check from the first. Wait for the
+owner's choice before the second stage, and build new screens only in the fourth.
+
+Not tested: a real iPhone, VoiceOver, larger text sizes, long names and smaller phones.
+Publication needs the Apple membership and the owner's approval of that version.
+
 ## 2026-12-18 — Onwan Free policy installed for new Fastlo orders
 
 The owner approved only the existing free verification path, superseding the prior

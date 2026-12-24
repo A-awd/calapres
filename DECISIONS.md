@@ -36,6 +36,7 @@ canary. No provider, funding or architecture decision changed during the documen
 
 ## Active decisions
 
+- [0061 — Native iPhone app](decisions/0061-native-iphone-app.md) — SwiftUI app on its own branch; Shopify stays the only product source and checkout; nothing goes to Apple before the owner approves the version.
 - [0060 — Free verification for Fastlo](decisions/0060-free-address-proof.md) — Onwan evidence can qualify new orders with no paid upgrade. Direct SPL stays the default without this policy.
 - [0059 — SPL prefill and Fastlo dispatch](decisions/0059-spl-prefill-and-dispatch.md) — final destination checks installed, storefront disabled pending verified SPL access and signed route.
 

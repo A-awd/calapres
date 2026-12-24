@@ -13,8 +13,6 @@ concurrency:
   group: ios-app-${{ github.ref }}
   cancel-in-progress: true
 
-# macos-26 is Apple silicon and much faster in the simulator. When those machines are full (2026-12-24, 10:14 UTC),
-# macos-26-intel carries the same Xcode.
 jobs:
   store:
     name: Live store contract
@@ -34,11 +32,11 @@ jobs:
     name: Build and test on a simulator
     runs-on: macos-26
     timeout-minutes: 60
-    defaults:
+    defaults: &in-ios
       run:
         working-directory: ios
         shell: bash
-    steps:
+    steps: &build-and-test
       - uses: actions/checkout@v4
       - name: Start a simulator
         run: |
@@ -84,14 +82,22 @@ jobs:
             ios/*.log
           retention-days: 14
 
+  # Apple silicon is much faster in the simulator, but those machines are sometimes all taken. GitHub gives such a job up
+  # after 15 minutes and calls it cancelled. The Intel machines carry the same Xcode.
+  app-intel:
+    name: Build and test on a simulator (Intel)
+    needs: app
+    if: ${{ !cancelled() && needs.app.result == 'cancelled' }}
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    defaults: *in-ios
+    steps: *build-and-test
+
   device:
     name: Release build for iPhone
     runs-on: macos-26-intel
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: ios
-        shell: bash
+    defaults: *in-ios
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -106,7 +112,7 @@ jobs:
   # job that may write, and it only ever replaces claude/ios-app-results.
   results:
     name: Keep the pictures on the results branch
-    needs: [store, app]
+    needs: [store, app, app-intel]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -121,6 +127,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           cd results
+          [ -d screenshots ] || { echo "No new pictures, so the last ones stay"; exit 0; }
           git init -q -b results
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

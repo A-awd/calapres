@@ -49,7 +49,7 @@ film() {
   shift
   xcrun simctl launch --terminate-running-process "$PHONE" com.calapres.app "$@" > /dev/null
   sleep 15
-  xcrun simctl io "$PHONE" recordVideo --codec h264 --force "$FOLDER/$name.mp4" > /dev/null 2>&1 &
+  perl -e 'alarm shift; exec @ARGV' 60 xcrun simctl io "$PHONE" recordVideo --codec h264 --force "$FOLDER/$name.mp4" > /dev/null 2>&1 &
   local recorder=$!
   sleep 8
   kill -INT "$recorder"
