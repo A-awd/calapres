@@ -53,7 +53,7 @@ struct PlacedPhoto: View {
         Image(colour.photo).resizable()
             .frame(width: place.width, height: place.width * PhotoFocus.of(colour).aspect)
             .offset(x: place.x, y: place.y)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
             .environment(\.layoutDirection, .leftToRight)
     }
 }

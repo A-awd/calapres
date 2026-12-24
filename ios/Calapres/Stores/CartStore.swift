@@ -106,8 +106,8 @@ final class CartStore {
 
     #if DEBUG
     /// Shows a state that the live store cannot be asked for, only for pictures of the screens.
-    func pretend(cart: Cart?, placed: Cart? = nil, failure: StorefrontError? = nil, removed: CartLine? = nil) {
-        (self.cart, self.placed, self.failure, self.removed) = (cart, placed, failure, removed)
+    func pretend(cart: Cart?, placed: Cart? = nil, failure: StorefrontError? = nil) {
+        (self.cart, self.placed, self.failure) = (cart, placed, failure)
     }
     #endif
 

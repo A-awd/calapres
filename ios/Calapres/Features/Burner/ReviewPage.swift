@@ -10,7 +10,7 @@ struct ReviewPage: View {
 
     var body: some View {
         @Bindable var order = order
-        FittedPage(bar: 56, measured: measured) {
+        FittedPage(measured: measured) {
             VStack(alignment: .leading, spacing: Space.margin) {
                 VStack(alignment: .leading, spacing: Space.margin) {
                     subject

@@ -11,7 +11,7 @@ struct RootView: View {
         TabView(selection: Binding(get: { router.tab }, set: { router.show($0) })) {
             screen(.burner, "المبخرة", Image(router.tab == .burner ? .tabBurnerFill : .tabBurner)) { StartView() }
             screen(.perfumes, "العطور", Image(router.tab == .perfumes ? .tabBottleFill : .tabBottle)) { PerfumesView() }
-            screen(.cart, "السلة", Image(systemName: "bag")) { CartView() }.badge(cart.count)
+            screen(.cart, "السلة", Image(systemName: router.tab == .cart ? "bag.fill" : "bag")) { CartView() }.badge(cart.count)
             screen(.more, "المزيد", Image(systemName: "ellipsis")) { MoreView() }
         }
         .fullScreenCover(isPresented: $router.isSearching) { SearchView() }
@@ -21,6 +21,8 @@ struct RootView: View {
             async let bag: Void = cart.restore()
             _ = await (shop, bag)
         }
+        .environment(\.colorScheme, .light)
+        .preferredColorScheme(router.tab == .burner && router.isOverPhoto ? .dark : .light)
         #if DEBUG
         .modifier(OpenedForAPicture())
         #endif
@@ -35,7 +37,7 @@ struct RootView: View {
                 }
             }
         }
-        .tabItem { Label { Text(title) } icon: { icon } }
+        .tabItem { Label { Text(title) } icon: { icon }.environment(\.symbolVariants, .none) }
         .tag(tab)
     }
 }

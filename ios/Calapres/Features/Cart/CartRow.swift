@@ -39,7 +39,7 @@ struct CartRow: View {
     private var title: String {
         if line.isGiftCard { return "كرت إهداء مطبوع" }
         if let colour = product?.burnerColour { return "مبخرة كالابريز، \(colour.title)" }
-        return line.shortTitle
+        return product?.editionTitle ?? line.shortTitle
     }
 
     // MARK: Picture

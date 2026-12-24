@@ -29,17 +29,17 @@ struct EngravingSheet: View {
 
     private var detent: PresentationDetent {
         if order.path.last == .card { return .large }
-        return .height(heights[order.path.last] ?? 560)
+        return .height(max(320, heights[order.path.last] ?? 560))
     }
 }
 
 /// A page as tall as what it holds, with its one step kept in reach at the bottom.
 struct FittedPage<Content: View, Footer: View>: View {
-    /// Room for the system's bar on pages that have one.
-    var bar: CGFloat = 0
     let measured: (CGFloat) -> Void
     @ViewBuilder let content: Content
     @ViewBuilder let footer: Footer
+    /// Room for the system's bar on pages that have one.
+    @State private var bar: CGFloat = 0
     @State private var contentHeight: CGFloat = 0
     @State private var footerHeight: CGFloat = 0
 
@@ -48,6 +48,7 @@ struct FittedPage<Content: View, Footer: View>: View {
             content.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.margin)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { bar = $0 }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -55,8 +56,8 @@ struct FittedPage<Content: View, Footer: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
         }
         .background(Palette.page)
-        .onChange(of: contentHeight + footerHeight, initial: true) { _, height in
-            if contentHeight > 0, footerHeight > 0 { measured((height + bar).rounded(.up)) }
+        .onChange(of: contentHeight + footerHeight + bar, initial: true) { _, height in
+            if contentHeight > 0, footerHeight > 0 { measured(height.rounded(.up)) }
         }
     }
 }
@@ -129,7 +130,7 @@ private struct EngravingPage: View {
             counted("نص الحفر", text.wrappedValue.count, Engraving.maxTextLength).padding(.top, Space.inner)
             TextField("", text: text, prompt: Text("اسم أو حرف أو تاريخ").font(TextRole.body.font).foregroundStyle(Palette.quiet))
                 .font(TextRole.heading.font).foregroundStyle(Palette.engraved)
-                .focused($focus, equals: .text).submitLabel(.done).autocorrectionDisabled().textInputAutocapitalization(.never)
+                .arabicEntry().focused($focus, equals: .text).submitLabel(.done).autocorrectionDisabled().textInputAutocapitalization(.never)
                 .fieldLook(isFocused: focus == .text, isBad: showsProblem)
                 .accessibilityLabel("نص الحفر").accessibilityIdentifier("field-text")
                 .padding(.top, Space.near)
@@ -148,7 +149,7 @@ private struct EngravingPage: View {
                 .accessibilityValue(showsShape ? "مفتوح" : "مغلق")
                 if showsShape {
                     TextField("", text: shape, prompt: Text("مثال: اسمان معًا، أو طريقة ترتيب النص").foregroundStyle(Palette.quiet), axis: .vertical)
-                        .lineLimit(3...6).type(.body).focused($focus, equals: .shape).autocorrectionDisabled()
+                        .lineLimit(3...6).type(.body).arabicEntry().focused($focus, equals: .shape).autocorrectionDisabled()
                         .fieldLook(isFocused: focus == .shape)
                         .accessibilityLabel("اشرح الشكل المطلوب").accessibilityIdentifier("field-shape")
                     HStack {
@@ -226,7 +227,7 @@ private struct EngravingPage: View {
 
     private var cardRow: some View {
         HStack(spacing: Space.close) {
-            Button { order.path.append(.card) } label: {
+            Button { go(to: .card) } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline, spacing: Space.near) {
                         Text("كرت إهداء مطبوع").type(.body)
@@ -239,7 +240,7 @@ private struct EngravingPage: View {
             .buttonStyle(PressableStyle()).accessibilityHint("يفتح الكرت لتكتب فيه")
             Toggle("كرت إهداء مطبوع", isOn: Binding(
                 get: { order.card.isOn },
-                set: { if $0 { order.path.append(.card) } else { order.card.isOn = false } }
+                set: { if $0 { go(to: .card) } else { order.card.isOn = false } }
             ))
             .labelsHidden().tint(Palette.action).accessibilityIdentifier("gift-card")
         }
@@ -277,13 +278,22 @@ private struct EngravingPage: View {
 
     // MARK: The step
 
+    /// The sheet can only find its next height once the keyboard has left.
+    private func go(to step: BurnerOrder.Step) {
+        guard focus != nil else { return order.path = [step] }
+        focus = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            if order.isOpen { order.path = [step] }
+        }
+    }
+
     @ViewBuilder private var step: some View {
         if order.engraving.isActive {
             Button(order.engraving.method.reviewTitle) {
                 switch order.engraving.problem {
                 case nil, .missingConsent:
-                    focus = nil
-                    order.path.append(.review)
+                    go(to: .review)
                 default:
                     withAnimation(Motion.choose) { showsProblem = true }
                     if order.engraving.method == .text { focus = .text }
@@ -357,6 +367,9 @@ struct FailureMessage: View {
 }
 
 extension View {
+    /// Arabic words start on the right from the first letter, whatever keyboard is open.
+    func arabicEntry() -> some View { multilineTextAlignment(.trailing).environment(\.layoutDirection, .leftToRight) }
+
     /// The place to type: filled while waiting, ringed while in use or when something is missing.
     func fieldLook(isFocused: Bool, isBad: Bool = false) -> some View {
         let shape = RoundedRectangle(cornerRadius: Radius.field)

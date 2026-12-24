@@ -75,9 +75,10 @@ final class ShoppingTests: XCTestCase {
             remove.firstMatch.tap()
             for _ in 0..<60 where remove.count >= before { sleep(1) }
             XCTAssertLessThan(remove.count, before, "A line was not removed")
+            if remove.count == 1 { keep("12-undo") }
         }
         XCTAssertTrue(app.staticTexts["سلّتك فارغة"].waitForExistence(timeout: patience))
-        keep("12-cart-empty")
+        keep("12-cart-empty-undo")
     }
 
     func testSearchAndOtherTabs() throws {
@@ -90,7 +91,10 @@ final class ShoppingTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: patience))
         sleep(1)
         keep("13-search")
-        field.typeText("ورد")
+        field.typeText("ورد 100")
+        sleep(1)
+        keep("13-typing-with-numbers")
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
         let rose = app.buttons["product-caron-rose-ebene"]
         XCTAssertTrue(rose.waitForExistence(timeout: patience))
         sleep(3)

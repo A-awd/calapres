@@ -41,8 +41,10 @@ struct StartView: View {
         }
         .toolbarBackground(showsPhoto ? Palette.night.opacity(0.01) : Palette.page, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(showsPhoto ? .dark : .light, for: .navigationBar)
-        .sheet(isPresented: $order.isOpen, onDismiss: { order.sheetTop = .infinity }) { EngravingSheet() }
+        // The clock over the photograph turns white with the window; the bar below stays as it is everywhere.
+        .toolbarColorScheme(.light, for: .tabBar)
+        .onChange(of: showsPhoto, initial: true) { router.isOverPhoto = showsPhoto }
+        .sheet(isPresented: $order.isOpen, onDismiss: { order.sheetTop = .infinity }) { EngravingSheet().environment(\.colorScheme, .light).preferredColorScheme(.light) }
         .fullScreenCover(item: $viewed) { PhotoViewer(first: $0) }
     }
 
@@ -60,7 +62,7 @@ struct StartView: View {
             LinearGradient(stops: [.init(color: Palette.night.opacity(0.88), location: 0), .init(color: Palette.night.opacity(0.6), location: 0.14), .init(color: .clear, location: 0.32)], startPoint: .bottom, endPoint: .top)
             Text("اسمك\nعلى\nمبخرتك").type(.hero, Palette.page).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityLabel("اسمك على مبخرتك").accessibilityAddTraits(.isHeader)
-                .padding(.top, top + 58).padding(.horizontal, Space.margin)
+                .padding(.top, top + 8).padding(.horizontal, Space.margin)
             touchTheName(at: name, width: width)
             VStack(alignment: .leading, spacing: Space.close) {
                 Spacer(minLength: 0)

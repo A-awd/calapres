@@ -43,7 +43,7 @@ struct SearchView: View {
             HStack(spacing: Space.near) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Palette.quiet).accessibilityHidden(true)
                 TextField("", text: $query, prompt: Text("عطر أو دار أو نفحة").foregroundStyle(Palette.quiet))
-                    .font(TextRole.body.font).foregroundStyle(Palette.ink).focused($isFocused).submitLabel(.search).autocorrectionDisabled()
+                    .font(TextRole.body.font).foregroundStyle(Palette.ink).arabicEntry().focused($isFocused).submitLabel(.search).autocorrectionDisabled()
                     .accessibilityLabel("ابحث في العطور").accessibilityIdentifier("search-field")
                 if !query.isEmpty {
                     Button { query = ""; isFocused = true } label: {

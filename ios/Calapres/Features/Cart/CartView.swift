@@ -2,6 +2,7 @@ import ShopifyCheckoutKit
 import SwiftUI
 
 struct CartView: View {
+    @Environment(CatalogStore.self) private var catalog
     @Environment(CartStore.self) private var store
     @State private var checkout: CheckoutVisit?
     @State private var isOrdered = false
@@ -70,8 +71,13 @@ struct CartView: View {
         } else if let failure = store.failure {
             Message(symbol: failure == .offline ? "wifi.slash" : "exclamationmark.circle", title: failure.errorDescription ?? "", text: "سلتك محفوظة كما هي.", isError: failure != .offline, link: "حسنًا") { store.clearFailure() }
         } else if let line = store.removed {
-            Message(symbol: "trash", title: "أزلنا \(line.shortTitle)", text: line.displayVariantOfPerfume, link: "تراجع") { Task { await store.bringBack() } }
+            Message(symbol: "trash", title: "أزلنا \(name(of: line))", text: line.displayVariantOfPerfume, link: "تراجع") { Task { await store.bringBack() } }
         }
+    }
+
+    private func name(of line: CartLine) -> String {
+        let product = catalog.catalog.product(handle: line.productHandle)
+        return product.flatMap { $0.kind == .burner ? nil : $0.editionTitle } ?? line.shortTitle
     }
 
     private func summary(_ cart: Cart) -> some View {

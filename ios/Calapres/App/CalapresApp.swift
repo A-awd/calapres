@@ -27,7 +27,6 @@ struct CalapresApp: App {
                 .environment(router)
                 .environment(\.locale, Locale(identifier: "ar_SA@numbers=latn"))
                 .environment(\.layoutDirection, .rightToLeft)
-                .preferredColorScheme(.light)
                 .tint(Palette.action)
         }
     }

@@ -48,7 +48,6 @@ picture 16-perfumes-store-down -open perfumes/store-down
 picture 17-perfumes-saved -open perfumes/saved
 picture 18-cart-empty -open cart
 picture 19-cart-full -open cart/full
-picture 20-cart-undo -open cart/undo
 picture 21-cart-sold-out -open cart/sold-out
 picture 22-cart-failed -open cart/failed
 picture 23-order-engraved -open order/engraved

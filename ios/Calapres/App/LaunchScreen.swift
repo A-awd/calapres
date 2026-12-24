@@ -47,12 +47,6 @@ struct OpenedForAPicture: ViewModifier {
         case "search": router.isSearching = true
         case "cart": show(.cart, nil)
         case "cart/full": await ready(); show(.cart, sample)
-        case "cart/undo":
-            await ready()
-            let full = sample
-            var left = full
-            let gone = left.lines.removeLast()
-            show(.cart, Cart(id: full.id, checkoutURL: full.checkoutURL, totalQuantity: 2, total: Money(amount: 418), lines: left.lines), removed: gone)
         case "cart/sold-out": await ready(); show(.cart, soldOut)
         case "cart/failed": await ready(); show(.cart, sample, failure: .offline)
         case "order/engraved": await ready(); router.tab = .cart; cart.pretend(cart: nil, placed: sample)
@@ -66,9 +60,9 @@ struct OpenedForAPicture: ViewModifier {
         catalog.pretend(isEmpty: isEmpty, failure: failure)
     }
 
-    private func show(_ tab: AppTab, _ cart: Cart?, failure: StorefrontError? = nil, removed: CartLine? = nil) {
+    private func show(_ tab: AppTab, _ cart: Cart?, failure: StorefrontError? = nil) {
         router.tab = tab
-        self.cart.pretend(cart: cart, failure: failure, removed: removed)
+        self.cart.pretend(cart: cart, failure: failure)
     }
 
     private func ready() async {

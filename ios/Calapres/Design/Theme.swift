@@ -74,7 +74,8 @@ enum TextRole {
 
 extension View {
     func type(_ role: TextRole, _ colour: Color = Palette.ink) -> some View {
-        font(role.font).lineSpacing(role.leading).foregroundStyle(colour)
+        // Half of the extra line goes above and half below, so stacked texts keep the same rhythm as wrapped ones.
+        font(role.font).lineSpacing(role.leading).foregroundStyle(colour).padding(.vertical, role.leading / 2)
     }
 }
 
@@ -88,6 +89,7 @@ enum SystemBars {
         let ink = UIColor(Palette.ink)
         UINavigationBar.appearance().largeTitleTextAttributes = [.font: font("Rubik-Medium", 34, .largeTitle), .foregroundColor: ink]
         UINavigationBar.appearance().titleTextAttributes = [.font: font("Rubik-Medium", 17, .headline), .foregroundColor: ink]
+        UITabBarItem.appearance().badgeColor = UIColor(Palette.action)
         UITabBarItem.appearance().setTitleTextAttributes([.font: UIFont(name: "Rubik-Medium", size: 11) ?? .systemFont(ofSize: 11)], for: .normal)
     }
 }
