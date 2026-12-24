@@ -5,6 +5,7 @@ struct OrderPlacedView: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(\.dismiss) private var dismiss
     let order: Cart
+    @State private var isShown = false
 
     private var pieces: [CartLine] { order.lines.filter { !$0.isGiftCard } }
     private var engraved: [CartLine] { pieces.filter(\.isEngraved) }
@@ -26,10 +27,11 @@ struct OrderPlacedView: View {
         .background(Palette.page)
         .preferredColorScheme(burner == nil ? .light : .dark)
         .environment(\.colorScheme, .light)
-        .sensoryFeedback(.success, trigger: order.id, condition: { _, _ in true })
+        .sensoryFeedback(.success, trigger: isShown)
+        .onAppear { isShown = true }
     }
 
-    private var burner: BurnerColour? { pieces.lazy.compactMap { product($0)?.burnerColour }.first }
+    private var burner: BurnerColour? { pieces.compactMap { product($0)?.burnerColour }.first }
 
     @ViewBuilder private func picture(width: CGFloat, height: CGFloat, top: CGFloat) -> some View {
         if let burner {
@@ -38,7 +40,7 @@ struct OrderPlacedView: View {
                 .frame(width: width, height: height).clipped()
                 .overlay(alignment: .top) { LinearGradient(colors: [Palette.night.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom).frame(height: 140) }
                 .accessibilityHidden(true)
-        } else if let perfume = pieces.lazy.compactMap({ product($0) }).first {
+        } else if let perfume = pieces.compactMap({ product($0) }).first {
             BottlePicture(product: perfume, width: width, height: height, top: top).accessibilityHidden(true)
         } else {
             Palette.photo.frame(width: width, height: height)

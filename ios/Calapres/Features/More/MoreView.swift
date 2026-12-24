@@ -99,7 +99,7 @@ struct MoreView: View {
     }
 
     private func row(_ title: String, symbol: String? = nil, @ViewBuilder side: () -> some View, action: @escaping () -> Void) -> some View {
-        let side = side()
+        let detail = side()
         return VStack(spacing: 0) {
             Rule()
             Button(action: action) {
@@ -107,7 +107,7 @@ struct MoreView: View {
                     if let symbol { Image(systemName: symbol).font(.system(size: 20)).foregroundStyle(Palette.action).frame(width: 26) }
                     Text(title).type(.body)
                     Spacer(minLength: Space.near)
-                    side
+                    detail
                     Image(systemName: "chevron.forward").font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.quiet)
                 }
                 .frame(minHeight: Size.main)

@@ -159,7 +159,7 @@ private struct FilterSheet: View {
     private func group(_ title: String, @ViewBuilder _ chips: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: Space.near) {
             Text(title).type(.support, Palette.quiet)
-            FlowLayout(content: chips)
+            FlowLayout { chips() }
         }
         .padding(.top, Space.margin)
     }

@@ -114,12 +114,12 @@ struct LettersProof: View {
     let text: String
     let letters: [LetterReview.Letter]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .largeTitle) private var scale = 1.0
+    @ScaledMetric(relativeTo: .largeTitle) private var textScale = 1.0
     @State private var isDrawn = false
 
     var body: some View {
         // Beyond this the letters would no longer fit side by side.
-        let scale = min(scale, 1.25)
+        let scale = min(textScale, 1.25)
         let wordHeight = 76 * scale, gap = 32.0, lettersHeight = 70 * scale
         GeometryReader { space in
             let width = space.size.width
