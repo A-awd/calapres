@@ -89,7 +89,16 @@ enum SystemBars {
         let ink = UIColor(Palette.ink)
         UINavigationBar.appearance().largeTitleTextAttributes = [.font: font("Rubik-Medium", 34, .largeTitle), .foregroundColor: ink]
         UINavigationBar.appearance().titleTextAttributes = [.font: font("Rubik-Medium", 17, .headline), .foregroundColor: ink]
-        UITabBarItem.appearance().badgeColor = UIColor(Palette.action)
-        UITabBarItem.appearance().setTitleTextAttributes([.font: UIFont(name: "Rubik-Medium", size: 11) ?? .systemFont(ofSize: 11)], for: .normal)
+        let title: [NSAttributedString.Key: Any] = [.font: UIFont(name: "Rubik-Medium", size: 11) ?? .systemFont(ofSize: 11)]
+        UITabBarItem.appearance().setTitleTextAttributes(title, for: .normal)
+        let tabs = UITabBarAppearance()
+        for items in [tabs.stackedLayoutAppearance, tabs.inlineLayoutAppearance, tabs.compactInlineLayoutAppearance] {
+            for state in [items.normal, items.selected] {
+                state.badgeBackgroundColor = UIColor(Palette.action)
+                state.titleTextAttributes.merge(title) { _, new in new }
+            }
+        }
+        UITabBar.appearance().standardAppearance = tabs
+        UITabBar.appearance().scrollEdgeAppearance = tabs
     }
 }

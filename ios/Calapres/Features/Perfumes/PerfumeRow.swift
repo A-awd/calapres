@@ -48,9 +48,9 @@ struct PerfumeRow: View {
                     if let latin = product.latinTitle { Text(latin).type(.latin, Palette.quiet) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .trailing, spacing: 0) {
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 0) {
                     if let price = product.lowestPrice { Text(verbatim: (hasSizes ? "من " : "") + price.formatted).type(.body).lineLimit(1) }
-                    Text(status).type(.note, problem == nil ? Palette.quiet : Palette.error).multilineTextAlignment(.trailing)
+                    Text(status).type(.note, problem == nil ? Palette.quiet : Palette.error).multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                 }
             }
             .multilineTextAlignment(.leading)

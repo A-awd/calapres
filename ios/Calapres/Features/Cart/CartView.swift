@@ -22,7 +22,6 @@ struct CartView: View {
                 }
                 .refreshable { await store.restore() }
                 .safeAreaInset(edge: .bottom, spacing: 0) { summary(cart) }
-                .task(id: cart.checkoutURL) { ShopifyCheckout.preload(checkout: cart.checkoutURL) }
             } else {
                 EmptyCart().safeAreaInset(edge: .bottom) { news.padding(Space.margin) }
             }
@@ -38,6 +37,7 @@ struct CartView: View {
             if !Task.isCancelled { store.forgetRemoved() }
         }
         .onChange(of: store.isWorking) { if store.isWorking { checkoutFailed = false } }
+        // Checkout is never loaded ahead: one loaded for an older cart brought a removed piece back.
         .sheet(item: $checkout, onDismiss: finish) { visit in
             ShopifyCheckout(checkout: visit.url)
                 .appearance(.storefront(colors: CheckoutColors(progressIndicatorColor: UIColor(Palette.action))))

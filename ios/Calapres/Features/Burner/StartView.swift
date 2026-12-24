@@ -42,6 +42,7 @@ struct StartView: View {
         .toolbarBackground(showsPhoto ? Palette.night.opacity(0.01) : Palette.page, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         // The clock over the photograph turns white with the window; the bar below stays as it is everywhere.
+        .toolbarColorScheme(showsPhoto ? .dark : .light, for: .navigationBar)
         .toolbarColorScheme(.light, for: .tabBar)
         .onChange(of: showsPhoto, initial: true) { router.isOverPhoto = showsPhoto }
         .sheet(isPresented: $order.isOpen, onDismiss: { order.sheetTop = .infinity }) { EngravingSheet().environment(\.colorScheme, .light).preferredColorScheme(.light) }

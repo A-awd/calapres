@@ -21,7 +21,6 @@ struct RootView: View {
             async let bag: Void = cart.restore()
             _ = await (shop, bag)
         }
-        .environment(\.colorScheme, .light)
         .preferredColorScheme(router.tab == .burner && router.isOverPhoto ? .dark : .light)
         #if DEBUG
         .modifier(OpenedForAPicture())
@@ -36,6 +35,8 @@ struct RootView: View {
                 case .favorites: FavoritesView()
                 }
             }
+            // Only the page is told it is light: the bars around it follow the window, so the clock can turn white.
+            .environment(\.colorScheme, .light)
         }
         .tabItem { Label { Text(title) } icon: { icon }.environment(\.symbolVariants, .none) }
         .tag(tab)

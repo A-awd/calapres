@@ -76,6 +76,9 @@ final class ShoppingTests: XCTestCase {
             for _ in 0..<60 where remove.count >= before { sleep(1) }
             XCTAssertLessThan(remove.count, before, "A line was not removed")
             if remove.count == 1 { keep("12-undo") }
+            // Time for anything still talking to the store to bring the piece back.
+            sleep(9)
+            XCTAssertLessThan(remove.count, before, "A removed piece came back")
         }
         XCTAssertTrue(app.staticTexts["سلّتك فارغة"].waitForExistence(timeout: patience))
         keep("12-cart-empty-undo")

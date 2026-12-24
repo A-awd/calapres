@@ -66,13 +66,16 @@ jobs:
             -derivedDataPath build -only-testing:CalapresTests > unit.log 2>&1 || STATUS=$?
           python3 scripts/report.py "Unit tests" unit.log; tail -40 unit.log; exit ${STATUS:-0}
       - name: Pictures of each screen
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && !contains(github.event.head_commit.message, '[shopping only]') }}
         run: scripts/keep_pictures.sh "$SIMULATOR" build/Build/Products/Debug-iphonesimulator/Calapres.app screenshots/screens 2>&1 | tee pictures.log
       - name: Shopping walkthrough
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          # A commit marked [shopping only] repeats just the purchase, without the pictures of each screen.
+          TESTS: ${{ contains(github.event.head_commit.message, '[shopping only]') && 'CalapresUITests/ShoppingTests/testEngraveAndFillTheCart' || 'CalapresUITests' }}
         run: |
           xcodebuild test-without-building -project Calapres.xcodeproj -scheme Calapres -destination "id=$SIMULATOR" \
-            -derivedDataPath build -only-testing:CalapresUITests -resultBundlePath ui.xcresult > ui.log 2>&1 || STATUS=$?
+            -derivedDataPath build -only-testing:"$TESTS" -resultBundlePath ui.xcresult > ui.log 2>&1 || STATUS=$?
           python3 scripts/report.py "Shopping walkthrough" ui.log; tail -40 ui.log
           xcrun xcresulttool export attachments --path ui.xcresult --output-path exported || true
           python3 scripts/collect_screenshots.py exported screenshots
