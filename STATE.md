@@ -5,7 +5,7 @@ main, the live theme and the store settings are unchanged. The owner approved ev
 allowed the photographs of those screens in this public code. All of them are now built in SwiftUI.
 
 Tested: the Release build for iPhone, the live store contract, 27 unit and live store tests and
-the walkthrough from typing a name to an emptied cart passed on commit b4710be. The search, More and
+the walkthrough from typing a name to an emptied cart passed on commit 71ad393. The search, More and
 favourites walkthrough and the pictures of 32 screens come from commit 1cca003. A commit whose message
 contains [shopping only] repeats just the purchase walkthrough.
 
@@ -15,8 +15,11 @@ this was the cause is concluded from the documentation and from the test passing
 
 Not tested: the checkout page, Apple Pay, a real iPhone, VoiceOver and asking for more than the
 store has. No checkout was opened and no order was placed. Known differences from the drawings:
-the clock was still dark over the opening photograph on commit f741213; the commit after it sets the
-window's style directly. Look at its picture 01-start. The badge colour is fixed and seen.
+the clock is still dark over the opening photograph on commit 71ad393, and must be fixed before
+publishing. Tried without effect: the root colour scheme, the navigation bar's scheme, removing the
+tab bar's scheme, removing the light-only key and setting the window's style. The order-placed page
+and the engraving sheet opened at launch do show it white. Next, inspect it live in Xcode.
+The badge colour is fixed and seen.
 Eleven of 14 perfumes have no studio scene, and the Rouge Sarây scene must be redone.
 
 Next: connect the owner's Apple account to sign a TestFlight build. Publication needs the owner's
