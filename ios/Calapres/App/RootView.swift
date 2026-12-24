@@ -21,10 +21,22 @@ struct RootView: View {
             async let bag: Void = cart.restore()
             _ = await (shop, bag)
         }
-        .preferredColorScheme(router.tab == .burner && router.isOverPhoto ? .dark : .light)
+        .preferredColorScheme(isDark ? .dark : .light)
+        .onChange(of: isDark) { dressWindows() }
+        .onChange(of: scenePhase, initial: true) { dressWindows() }
         #if DEBUG
         .modifier(OpenedForAPicture())
         #endif
+    }
+
+    /// The first screen's photograph is dark, so the clock over it must be white. Everything else is light.
+    private var isDark: Bool { router.tab == .burner && router.isOverPhoto }
+
+    /// The preference above is not always passed on to a window that is already open.
+    private func dressWindows() {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.overrideUserInterfaceStyle = isDark ? .dark : .light }
+        }
     }
 
     private func screen(_ tab: AppTab, _ title: String, _ icon: Image, @ViewBuilder root: () -> some View) -> some View {

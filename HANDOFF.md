@@ -15,7 +15,8 @@ this was the cause is concluded from the documentation and from the test passing
 
 Not tested: the checkout page, Apple Pay, a real iPhone, VoiceOver and asking for more than the
 store has. No checkout was opened and no order was placed. Known differences from the drawings:
-the clock stays dark over the opening photograph, and the cart badge was red on unselected tabs.
+the clock was still dark over the opening photograph on commit f741213; the commit after it sets the
+window's style directly. Look at its picture 01-start. The badge colour is fixed and seen.
 Eleven of 14 perfumes have no studio scene, and the Rouge Sarây scene must be redone.
 
 Next: connect the owner's Apple account to sign a TestFlight build. Publication needs the owner's
