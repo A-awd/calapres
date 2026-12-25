@@ -27,8 +27,12 @@ iPhone, nor on iOS 26 since this change.
 The badge colour is fixed and seen.
 Eleven of 14 perfumes have no studio scene, and the Rouge Sarây scene must be redone.
 
-Next: connect the owner's Apple account to sign a TestFlight build. Publication needs the owner's
-approval of that version.
+TestFlight: com.calapres.app is registered under the owner's team, and a signed 1.0.0 (1) from commit
+efa061b was built on the owner's Mac for internal testing only. Its upload stopped on 2026-12-25 because
+App Store Connect has no app record yet. The owner approved the record and a test-only upload.
+
+Next: the owner creates the app record, then the same build is uploaded. Merge this branch into
+claude/ios-app when the owner agrees. Publication needs the owner's approval of that version.
 
 ## 2026-12-18 — Onwan Free policy installed for new Fastlo orders
 
