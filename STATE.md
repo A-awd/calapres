@@ -14,11 +14,16 @@ and Shopify keeps such a checkout as the cart was then. Checkout is no longer lo
 this was the cause is concluded from the documentation and from the test passing without it.
 
 Not tested: the checkout page, Apple Pay, a real iPhone, VoiceOver and asking for more than the
-store has. No checkout was opened and no order was placed. Known differences from the drawings:
-the clock is still dark over the opening photograph on commit 71ad393, and must be fixed before
-publishing. Tried without effect: the root colour scheme, the navigation bar's scheme, removing the
-tab bar's scheme, removing the light-only key and setting the window's style. The order-placed page
-and the engraving sheet opened at launch do show it white. Next, inspect it live in Xcode.
+store has. No checkout was opened and no order was placed. The clock is
+now white over the opening photograph and with the engraving sheet open, and dark on the other tabs.
+Cause, seen in the running app: the start screen kept its own copy of whether the photograph is
+showing and passed it on when it changed. While the first layout settled the copy went false and
+back to true, only the first change was passed on, and the window was set to light. The value now
+lives only in Router. The window style code and the navigation bar's scheme are removed.
+Also fixed there: iOS 27 laid a pale veil under the logo, and the page stopped short of its last
+lines, so the WhatsApp row could not be reached. Checked on an iPhone 18 Pro simulator with iOS 27.2,
+in light and dark mode: 27 unit and live store tests and both walkthroughs passed. Not seen on a real
+iPhone, nor on iOS 26 since this change.
 The badge colour is fixed and seen.
 Eleven of 14 perfumes have no studio scene, and the Rouge Sarây scene must be redone.
 

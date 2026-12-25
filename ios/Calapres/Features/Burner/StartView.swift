@@ -6,27 +6,28 @@ struct StartView: View {
     @Environment(BurnerOrder.self) private var order
     @Environment(Router.self) private var router
     @State private var viewed: BurnerColour?
-    @State private var isOverPhoto = true
 
     var body: some View {
         @Bindable var order = order
         GeometryReader { space in
             let screen = CGSize(width: space.size.width, height: space.size.height + space.safeAreaInsets.top + space.safeAreaInsets.bottom)
             let opening = screen.height - 130
-            ZStack(alignment: .top) {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        hero(width: screen.width, height: opening, top: space.safeAreaInsets.top)
-                        other(.white, screen: screen.width, height: 572, tag: 236, PhotoPlace(x: -34, y: -262, width: 470))
-                        other(.gray, screen: screen.width, height: 538, tag: 144, PhotoPlace(x: -140, y: -110, width: 560))
-                        BeforeOrdering()
-                            .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY > 90 } action: { isOverPhoto = $0 }
-                    }
+            ScrollView {
+                VStack(spacing: 0) {
+                    hero(width: screen.width, height: opening, top: space.safeAreaInsets.top)
+                    other(.white, screen: screen.width, height: 572, tag: 236, PhotoPlace(x: -34, y: -262, width: 470))
+                    other(.gray, screen: screen.width, height: 538, tag: 144, PhotoPlace(x: -140, y: -110, width: 560))
+                    BeforeOrdering()
+                        .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY > 90 } action: { router.isOverPhoto = $0 }
                 }
-                .background(Palette.page)
-                .ignoresSafeArea(.container, edges: .top)
-                .refreshable { await store.refresh(force: true) }
-                .accessibilityHidden(order.isOpen)
+            }
+            .background(Palette.page)
+            .ignoresSafeArea(.container, edges: .top)
+            .withoutTopVeil()
+            .refreshable { await store.refresh(force: true) }
+            .accessibilityHidden(order.isOpen)
+            // An overlay, because the stage is as tall as the screen and must not stretch the page past its end.
+            .overlay(alignment: .top) {
                 BurnerStage(screen: screen, top: space.safeAreaInsets.top, openingHeight: opening)
                     .frame(width: screen.width, height: screen.height)
                     .ignoresSafeArea()
@@ -39,16 +40,14 @@ struct StartView: View {
                     .opacity(order.isOpen ? 0 : 1).accessibilityLabel("كالابريز")
             }
         }
-        .toolbarBackground(showsPhoto ? Palette.night.opacity(0.01) : Palette.page, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        // The clock over the photograph turns white with the window. Giving the tab bar its own scheme here undoes that.
-        .toolbarColorScheme(showsPhoto ? .dark : .light, for: .navigationBar)
-        .onChange(of: showsPhoto, initial: true) { router.isOverPhoto = showsPhoto }
+        // The clock over the photograph turns white with the window, see RootView.
+        .toolbarBackground(Palette.page, for: .navigationBar)
+        .toolbarBackground(showsPhoto ? .hidden : .visible, for: .navigationBar)
         .sheet(isPresented: $order.isOpen, onDismiss: { order.sheetTop = .infinity }) { EngravingSheet().environment(\.colorScheme, .light).preferredColorScheme(.light) }
         .fullScreenCover(item: $viewed) { PhotoViewer(first: $0) }
     }
 
-    private var showsPhoto: Bool { isOverPhoto || order.isOpen }
+    private var showsPhoto: Bool { router.isOverPhoto || order.isOpen }
 
     // MARK: The opening photograph
 
@@ -140,6 +139,13 @@ struct StartView: View {
                 .accessibilityIdentifier("burner-\(colour.rawValue)")
                 .padding(.leading, Space.margin).offset(y: tag * scale - Size.touch / 2)
         }
+    }
+}
+
+private extension View {
+    /// iOS 27 lays a pale veil over whatever scrolls under a bar, and the white clock is lost on it.
+    @ViewBuilder func withoutTopVeil() -> some View {
+        if #available(iOS 26, *) { scrollEdgeEffectHidden(true, for: .top) } else { self }
     }
 }
 
