@@ -1,0 +1,65 @@
+مبخرة-كالابريز-الفاخرة-الأبيض | مبخرة كالابريز الفاخرة — الأبيض | مباخر | 1 images | [('بدون تخصيص', 'CAL-BKH-WHT', '380.0', 'SAR', True), ('مع تخصيص', 'CAL-BKH-WHT-DESIGN', '399.0', 'SAR', True)]
+مبخرة-كالابريز-الفاخرة-البيج | مبخرة كالابريز الفاخرة — البيج | مباخر | 1 images | [('بدون تخصيص', 'CAL-BKH-BGE', '380.0', 'SAR', True), ('مع تخصيص', 'CAL-BKH-BGE-DESIGN', '399.0', 'SAR', True)]
+مبخرة-كالابريز-الفاخرة-الرمادي | مبخرة كالابريز الفاخرة — الرمادي | مباخر | 1 images | [('بدون تخصيص', 'CAL-BKH-GRY', '380.0', 'SAR', True), ('مع تخصيص', 'CAL-BKH-GRY-DESIGN', '399.0', 'SAR', True)]
+chanel-coromandel | شانيل كورومانديل — Coromandel | عطور | 1 images | [('75 مل', 'CAL-FR-001-075', '1307.5', 'SAR', True), ('200 مل', 'CAL-FR-001-200', '2170.0', 'SAR', True)]
+dior-gris-dior | ديور غري ديور — Gris Dior | عطور | 1 images | [('100 مل', 'CAL-FR-002-100', '1328.25', 'SAR', True)]
+dior-pure-poison | ديور بيور بويزن — Pure Poison | عطور | 1 images | [('50 مل', 'CAL-FR-003-050', '790.0', 'SAR', True)]
+atelier-des-ors-rouge-saray | أتيليه دي أور روج ساراي — Rouge Sarây | عطور | 1 images | [('100 مل', 'CAL-FR-004-100', '652.0', 'SAR', True)]
+parfums-de-marly-valaya-hair-perfume | بارفان دو مارلي فالايا للشعر — Valaya Hair Perfume | عطور الشعر | 1 images | [('75 مل', 'CAL-FR-005-075', '350.0', 'SAR', True)]
+ysl-6-place-saint-sulpice | إيف سان لوران 6 بلاس سان سولبيس — 6 Place Saint Sulpice | عطور | 1 images | [('125 مل', 'CAL-FR-006-125', '1136.0', 'SAR', True)]
+penhaligons-halfeti | بنهاليغونز هالفيتي — Halfeti | عطور | 0 images | [('100 مل', 'CAL-FR-007-100', '1077.5', 'SAR', True)]
+penhaligons-halfeti-leather | بنهاليغونز هالفيتي ليذر — Halfeti Leather | عطور | 0 images | [('100 مل', 'CAL-FR-008-100', '1077.5', 'SAR', True)]
+penhaligons-a-london-dandy | بنهاليغونز إيه لندن داندي — A London Dandy | عطور | 1 images | [('100 مل', 'CAL-FR-009-100', '1040.0', 'SAR', True)]
+penhaligons-empressa | بنهاليغونز إمبريسا — Empressa | عطور | 0 images | [('100 مل', 'CAL-FR-010-100', '1192.5', 'SAR', True)]
+atelier-des-ors-rose-omeyyade | أتيليه دي أور روز أومياد — Rose Omeyyade | عطور | 1 images | [('100 مل', 'CAL-FR-011-100', '652.0', 'SAR', True)]
+parfums-de-marly-valaya-exclusif | بارفان دو مارلي فالايا إكسكلوسيف — Valaya Exclusif | عطور | 1 images | [('75 مل', 'CAL-FR-012-075', '1250.0', 'SAR', True)]
+caron-rose-ebene | كارون روز إيبين — Rose Ébène de Caron | عطور | 1 images | [('100 مل', 'CAL-FR-013-100', '1580.0', 'SAR', True)]
+atelier-des-ors-lune-feline | أتيليه دي أور لون فيلين — Lune Féline | عطور | 1 images | [('100 مل', 'CAL-FR-014-100', '767.0', 'SAR', True)]
+picture Calapres-Studio-261217-beige.png opens 128816
+picture Calapres-Studio-261217-gray.png opens 131020
+picture Calapres-Studio-261217-white.png opens 108258
+picture calapres-studio-empressa-261217.webp opens 281543
+picture calapres-studio-halfeti-261217.webp opens 197566
+picture calapres-studio-halfeti-leather-261217.webp opens 217404
+perfumes ['chanel-coromandel', 'dior-gris-dior', 'dior-pure-poison', 'atelier-des-ors-rouge-saray', 'parfums-de-marly-valaya-hair-perfume', 'ysl-6-place-saint-sulpice', 'penhaligons-halfeti', 'penhaligons-halfeti-leather', 'penhaligons-a-london-dandy', 'penhaligons-empressa', 'atelier-des-ors-rose-omeyyade', 'parfums-de-marly-valaya-exclusif', 'caron-rose-ebene', 'atelier-des-ors-lune-feline']
+burners ['مبخرة-كالابريز-الفاخرة-الرمادي', 'مبخرة-كالابريز-الفاخرة-البيج', 'مبخرة-كالابريز-الفاخرة-الأبيض']
+hair ['parfums-de-marly-valaya-hair-perfume']
+{
+ "errors": [],
+ "warnings": [],
+ "cost": {
+  "totalAmount": {
+   "amount": "418.0",
+   "currencyCode": "SAR"
+  }
+ },
+ "host": "https://calapres.com/cart/c",
+ "lines": [
+  {
+   "title": "كرت إهداء كالابريز",
+   "variant": "Default Title",
+   "quantity": 1,
+   "attributes": [
+    {
+     "key": "رسالتك",
+     "value": "اختبار"
+    }
+   ]
+  },
+  {
+   "title": "مبخرة كالابريز الفاخرة — الأبيض",
+   "variant": "مع تخصيص",
+   "quantity": 1,
+   "attributes": [
+    {
+     "key": "طريقة التخصيص",
+     "value": "نص مكتوب"
+    },
+    {
+     "key": "نص الحفر",
+     "value": "اختبار"
+    }
+   ]
+  }
+ ]
+}

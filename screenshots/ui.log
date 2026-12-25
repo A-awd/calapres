@@ -1,0 +1,340 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Calapres.xcodeproj -scheme Calapres -destination id=5BE88E82-DDE6-4997-8300-42700B0FD914 -derivedDataPath build "-only-testing:CalapresUITests/ShoppingTests/testEngraveAndFillTheCart" -resultBundlePath ui.xcresult
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  ShopifyCheckoutKit: https://github.com/Shopify/checkout-kit @ 4.2.1
+
+Writing result bundle at path:
+	/Users/runner/work/calapres/calapres/ios/ui.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:5BE88E82-DDE6-4997-8300-42700B0FD914, OS:26.5, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:5BE88E82-DDE6-4997-8300-42700B0FD914, OS:26.5, name:iPhone 17 Pro Max }
+2026-12-25 02:13:07.757610+0000 CalapresUITests-Runner[15043:46795] [Default] Running tests...
+objc[15043]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a884310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a90c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 02:13:16.432.
+Test Suite 'CalapresUITests.xctest' started at 2026-12-25 02:13:16.437.
+Test Suite 'ShoppingTests' started at 2026-12-25 02:13:16.437.
+Test Case '-[CalapresUITests.ShoppingTests testEngraveAndFillTheCart]' started.
+    t =     0.00s Start Test at 2026-12-25 02:13:16.438
+    t =     2.12s Set Up
+    t =     2.13s Open com.calapres.app
+    t =     2.13s     Launch com.calapres.app
+2026-12-25 02:13:19.982 xcodebuild[13858:43836] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 02:13:19.982 xcodebuild[13858:43836] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    10.02s         Setting up automation session
+    t =    13.32s         Wait for com.calapres.app to idle
+    t =    18.07s Waiting 120.0s for "touch-name" Button to exist
+    t =    19.11s     Checking `Expect predicate `existsNoRetry == 1` for object "touch-name" Button`
+    t =    19.11s         Checking existence of `"touch-name" Button`
+    t =    25.87s Added attachment named '01-start'
+    t =    25.88s Tap "touch-name" Button
+    t =    25.88s     Wait for com.calapres.app to idle
+    t =    25.89s     Find the "touch-name" Button
+    t =    26.03s     Check for interrupting elements affecting "touch-name" Button
+    t =    26.12s     Synthesize event
+    t =    26.58s     Wait for com.calapres.app to idle
+    t =    27.09s Waiting 120.0s for "field-text" TextField to exist
+    t =    28.17s     Checking `Expect predicate `existsNoRetry == 1` for object "field-text" TextField`
+    t =    28.17s         Checking existence of `"field-text" TextField`
+    t =    30.84s Added attachment named '02-sheet'
+    t =    30.85s Tap "review" Button
+    t =    30.85s     Wait for com.calapres.app to idle
+    t =    30.85s     Find the "review" Button
+    t =    31.03s     Check for interrupting elements affecting "review" Button
+    t =    31.10s     Synthesize event
+    t =    31.41s     Wait for com.calapres.app to idle
+    t =    33.93s Waiting 120.0s for "problem" Any to exist
+    t =    35.03s     Checking `Expect predicate `existsNoRetry == 1` for object "problem" Any`
+    t =    35.04s         Checking existence of `"problem" Any`
+    t =    38.89s Added attachment named '03-name-missing'
+    t =    38.90s Tap "field-text" TextField
+    t =    38.90s     Wait for com.calapres.app to idle
+    t =    38.90s     Find the "field-text" TextField
+    t =    39.07s     Check for interrupting elements affecting "field-text" TextField
+    t =    39.17s     Synthesize event
+    t =    39.47s     Wait for com.calapres.app to idle
+    t =    39.48s Type 'نورة' into "field-text" TextField
+    t =    39.48s     Wait for com.calapres.app to idle
+    t =    39.49s     Find the "field-text" TextField
+    t =    40.13s     Check for interrupting elements affecting "field-text" TextField
+    t =    40.29s     Synthesize event
+    t =    40.57s     Wait for com.calapres.app to idle
+    t =    42.39s Added attachment named '04-typing'
+    t =    42.39s Tap "review" Button
+    t =    42.39s     Wait for com.calapres.app to idle
+    t =    42.40s     Find the "review" Button
+    t =    42.71s     Check for interrupting elements affecting "review" Button
+    t =    43.05s     Synthesize event
+    t =    43.82s     Wait for com.calapres.app to idle
+    t =    46.51s Waiting 120.0s for "add-to-cart" Button to exist
+    t =    47.54s     Checking `Expect predicate `existsNoRetry == 1` for object "add-to-cart" Button`
+    t =    47.54s         Checking existence of `"add-to-cart" Button`
+    t =    50.71s Added attachment named '05-letters'
+    t =    50.72s Tap "add-to-cart" Button
+    t =    50.72s     Wait for com.calapres.app to idle
+    t =    50.72s     Find the "add-to-cart" Button
+    t =    50.91s     Check for interrupting elements affecting "add-to-cart" Button
+    t =    51.03s     Synthesize event
+    t =    51.39s     Wait for com.calapres.app to idle
+    t =    51.40s Waiting 120.0s for "problem" Any to exist
+    t =    52.46s     Checking `Expect predicate `existsNoRetry == 1` for object "problem" Any`
+    t =    52.46s         Checking existence of `"problem" Any`
+    t =    54.20s Added attachment named '06-consent-missing'
+    t =    54.20s Tap "consent" Any
+    t =    54.20s     Wait for com.calapres.app to idle
+    t =    54.21s     Find the "consent" Any
+    t =    54.55s     Check for interrupting elements affecting "consent" Switch
+    t =    54.71s     Synthesize event
+    t =    55.02s     Wait for com.calapres.app to idle
+    t =    55.03s Tap "add-to-cart" Button
+    t =    55.03s     Wait for com.calapres.app to idle
+    t =    55.04s     Find the "add-to-cart" Button
+    t =    55.35s     Check for interrupting elements affecting "add-to-cart" Button
+    t =    55.51s     Synthesize event
+    t =    55.85s     Wait for com.calapres.app to idle
+    t =    55.86s Waiting 120.0s for "open-cart" Button to exist
+    t =    56.94s     Checking `Expect predicate `existsNoRetry == 1` for object "open-cart" Button`
+    t =    56.94s         Checking existence of `"open-cart" Button`
+    t =    61.31s Added attachment named '07-added'
+    t =    61.32s Tap "العطور" Button
+    t =    61.32s     Wait for com.calapres.app to idle
+    t =    61.32s     Find the "العطور" Button
+    t =    61.46s     Check for interrupting elements affecting "العطور" Button
+    t =    61.57s     Synthesize event
+    t =    61.98s     Wait for com.calapres.app to idle
+    t =    64.11s Waiting 120.0s for "all-perfumes" Button to exist
+    t =    65.13s     Checking `Expect predicate `existsNoRetry == 1` for object "all-perfumes" Button`
+    t =    65.14s         Checking existence of `"all-perfumes" Button`
+    t =    68.60s Added attachment named '08-perfumes'
+    t =    68.61s Tap "all-perfumes" Button
+    t =    68.61s     Wait for com.calapres.app to idle
+    t =    68.61s     Find the "all-perfumes" Button
+    t =    68.71s     Check for interrupting elements affecting "all-perfumes" Button
+    t =    68.82s     Synthesize event
+    t =    69.14s     Wait for com.calapres.app to idle
+    t =    69.69s Waiting 120.0s for "product-chanel-coromandel" Button to exist
+    t =    70.72s     Checking `Expect predicate `existsNoRetry == 1` for object "product-chanel-coromandel" Button`
+    t =    70.73s         Checking existence of `"product-chanel-coromandel" Button`
+    t =    71.11s Tap "filter" Button
+    t =    71.11s     Wait for com.calapres.app to idle
+    t =    71.11s     Find the "filter" Button
+    t =    71.32s     Check for interrupting elements affecting "filter" Button
+    t =    71.49s     Synthesize event
+    t =    71.85s     Wait for com.calapres.app to idle
+    t =    72.09s Waiting 120.0s for "show-results" Button to exist
+    t =    73.12s     Checking `Expect predicate `existsNoRetry == 1` for object "show-results" Button`
+    t =    73.12s         Checking existence of `"show-results" Button`
+    t =    74.74s Added attachment named '09-filter'
+    t =    74.75s Tap "show-results" Button
+    t =    74.75s     Wait for com.calapres.app to idle
+    t =    74.75s     Find the "show-results" Button
+    t =    74.96s     Check for interrupting elements affecting "show-results" Button
+    t =    75.13s     Synthesize event
+    t =    75.45s     Wait for com.calapres.app to idle
+    t =    76.63s Tap "product-chanel-coromandel" Button
+    t =    76.63s     Wait for com.calapres.app to idle
+    t =    76.63s     Find the "product-chanel-coromandel" Button
+    t =    76.84s     Check for interrupting elements affecting "product-chanel-coromandel" Button
+    t =    76.99s     Synthesize event
+    t =    77.31s     Wait for com.calapres.app to idle
+    t =    77.42s Waiting 120.0s for "add-to-cart" Button to exist
+    t =    78.48s     Checking `Expect predicate `existsNoRetry == 1` for object "add-to-cart" Button`
+    t =    78.48s         Checking existence of `"add-to-cart" Button`
+    t =    81.96s Added attachment named '10-bottle'
+    t =    81.96s Tap "save" Button
+    t =    81.96s     Wait for com.calapres.app to idle
+    t =    81.96s     Find the "save" Button
+    t =    82.10s     Check for interrupting elements affecting "save" Button
+    t =    82.21s     Synthesize event
+    t =    83.32s     Wait for com.calapres.app to idle
+    t =    86.88s Tap "add-to-cart" Button
+    t =    86.91s     Wait for com.calapres.app to idle
+    t =    86.94s     Find the "add-to-cart" Button
+    t =    87.47s     Check for interrupting elements affecting "add-to-cart" Button
+    t =    87.73s     Synthesize event
+    t =    88.05s     Wait for com.calapres.app to idle
+    t =    88.05s Waiting 120.0s for "open-cart" Button to exist
+    t =    89.10s     Checking `Expect predicate `existsNoRetry == 1` for object "open-cart" Button`
+    t =    89.10s         Checking existence of `"open-cart" Button`
+    t =    89.37s Tap "open-cart" Button
+    t =    89.37s     Wait for com.calapres.app to idle
+    t =    89.38s     Find the "open-cart" Button
+    t =    89.69s     Check for interrupting elements affecting "open-cart" Button
+    t =    89.86s     Synthesize event
+    t =    90.19s     Wait for com.calapres.app to idle
+    t =    91.25s Waiting 120.0s for "cart-total" Any to exist
+    t =    92.27s     Checking `Expect predicate `existsNoRetry == 1` for object "cart-total" Any`
+    t =    92.27s         Checking existence of `"cart-total" Any`
+    t =    96.00s Added attachment named '11-cart'
+    t =    96.01s Find the "engraved-text" Any
+    t =    96.31s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    96.38s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    96.45s Tap "remove-line" Button
+    t =    96.45s     Wait for com.calapres.app to idle
+    t =    96.45s     Find the "remove-line" Button
+    t =    96.58s     Check for interrupting elements affecting "remove-line" Button
+    t =    96.68s     Synthesize event
+    t =    97.01s     Wait for com.calapres.app to idle
+    t =    97.02s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    98.27s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    98.37s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    98.44s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    98.51s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    98.60s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    98.66s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    98.72s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    98.79s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    98.84s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    98.89s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.02s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.10s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.15s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.26s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.32s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.40s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.47s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.56s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.62s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.69s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.73s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.81s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.88s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =    99.96s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.04s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.13s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.21s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.28s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.37s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.43s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.49s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.55s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.60s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.68s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.77s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.85s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.91s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   100.97s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.04s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.09s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.16s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.22s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.27s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.33s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.38s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.45s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.50s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.55s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.60s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.64s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.76s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.83s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.88s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   101.96s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   102.02s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   102.12s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   102.20s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   102.27s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   102.34s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   102.40s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   102.46s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   102.72s Added attachment named '12-undo'
+    t =   111.74s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   111.80s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   111.84s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   111.89s Tap "remove-line" Button
+    t =   111.90s     Wait for com.calapres.app to idle
+    t =   111.90s     Find the "remove-line" Button
+    t =   111.99s     Check for interrupting elements affecting "remove-line" Button
+    t =   112.07s     Synthesize event
+    t =   112.38s     Wait for com.calapres.app to idle
+    t =   112.39s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   113.62s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   113.70s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   113.77s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   113.82s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   113.86s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   113.93s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   113.99s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.06s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.10s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.15s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.19s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.23s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.27s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.31s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.35s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.40s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.44s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.49s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.54s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.58s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.63s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.67s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.72s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.78s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.83s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.87s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.90s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.94s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   114.98s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.02s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.06s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.10s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.14s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.19s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.25s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.31s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.35s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.41s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.45s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.50s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.56s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.60s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.67s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.72s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.78s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.84s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.89s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   115.95s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.01s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.07s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.12s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.18s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.24s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.27s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.34s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.38s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.43s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.48s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.52s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.56s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   116.60s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   125.67s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   125.79s Get number of matches for: Elements matching predicate '"remove-line" IN identifiers'
+    t =   125.86s Waiting 120.0s for "سلّتك فارغة" StaticText to exist
+    t =   126.88s     Checking `Expect predicate `existsNoRetry == 1` for object "سلّتك فارغة" StaticText`
+    t =   126.88s         Checking existence of `"سلّتك فارغة" StaticText`
+    t =   127.27s Added attachment named '12-cart-empty-undo'
+    t =   127.27s Tear Down
+Test Case '-[CalapresUITests.ShoppingTests testEngraveAndFillTheCart]' passed (127.936 seconds).
+Test Suite 'ShoppingTests' passed at 2026-12-25 02:15:24.377.
+	 Executed 1 test, with 0 failures (0 unexpected) in 127.936 (127.940) seconds
+Test Suite 'CalapresUITests.xctest' passed at 2026-12-25 02:15:24.379.
+	 Executed 1 test, with 0 failures (0 unexpected) in 127.936 (127.942) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 02:15:24.379.
+	 Executed 1 test, with 0 failures (0 unexpected) in 127.936 (127.948) seconds
+2026-12-25 02:16:05.558 xcodebuild[13858:43836] [MT] IDETestOperationsObserverDebug: 192.198 elapsed -- Testing started completed.
+2026-12-25 02:16:05.561 xcodebuild[13858:43836] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 02:16:05.561 xcodebuild[13858:43836] [MT] IDETestOperationsObserverDebug: 192.198 sec, +192.198 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/calapres/calapres/ios/ui.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
