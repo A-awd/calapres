@@ -1,5 +1,7 @@
 # Agent Instructions
 
+> For design, content, product page or growth work, read the [owner playbook](docs/ai/OWNER-PLAYBOOK.md) first. This project's approved decisions win.
+
 These instructions apply equally to Claude, Codex, ChatGPT, Hermes, and every future launcher.
 
 ## Start every session
