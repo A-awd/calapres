@@ -20,31 +20,35 @@ struct OpenedForAPicture: ViewModifier {
 
     private func open(_ target: String) async {
         switch target {
-        case "start/offline": catalog.pretend(isEmpty: false, failure: .offline)
-        case "perfumes": router.tab = .perfumes
-        case "perfumes/loading": show(.perfumes, isEmpty: true, nil)
-        case "perfumes/first-offline": show(.perfumes, isEmpty: true, .offline)
-        case "perfumes/store-down": show(.perfumes, isEmpty: true, .unavailable)
-        case "perfumes/all": router.open(.perfumes(PerfumeFilter()), in: .perfumes)
-        case "perfumes/none": router.open(.perfumes(PerfumeFilter(family: .fresh, house: "Dior", kind: .hair)), in: .perfumes)
-        case "perfumes/saved":
+        case "home/offline": await ready(); catalog.pretend(isEmpty: false, failure: .offline)
+        case "shop": router.tab = .shop
+        case "shop/burners": router.shop(.burners)
+        case "shop/hair": router.shop(.hair)
+        case "shop/filtered": router.shop(.perfumes, PerfumeFilter(family: .amber, sort: .priceAscending))
+        case "shop/none": router.shop(.perfumes, PerfumeFilter(family: .fresh, house: "Penhaligon's"))
+        case "shop/loading": show(.shop, isEmpty: true, nil)
+        case "shop/first-offline": show(.shop, isEmpty: true, .offline)
+        case "shop/store-down": show(.shop, isEmpty: true, .unavailable)
+        case "favorites": for product in favorites.products(in: catalog.catalog) { favorites.toggle(product) }; router.tab = .favorites
+        case "favorites/saved":
             await ready()
-            catalog.pretend(isEmpty: false, failure: .offline)
-            router.open(.perfumes(PerfumeFilter()), in: .perfumes)
+            for product in catalog.catalog.perfumes.prefix(3) + catalog.catalog.burners.prefix(1) where !favorites.contains(product) { favorites.toggle(product) }
+            router.tab = .favorites
         case "more": router.tab = .more
-        case "more/favorites": router.open(.favorites, in: .more)
-        case "more/saved":
+        case "perfume/sizes", "perfume/scene":
             await ready()
-            for product in catalog.catalog.perfumes.prefix(3) where !favorites.contains(product) { favorites.toggle(product) }
-            router.open(.favorites, in: .more)
-        case "burner", "burner/words", "burner/card", "burner/review", "burner/gray":
+            if let product = catalog.catalog.product(handle: target == "perfume/sizes" ? "chanel-coromandel" : "dior-gris-dior") { router.open(.perfume(product)) }
+        case "burner", "burner/words", "burner/phrase", "burner/none", "burner/card", "burner/letters", "burner/gray":
             await ready()
-            if target != "burner" { order.engraving.text = "نورة" }
-            order.open(target == "burner/gray" ? .gray : .beige)
+            order.colour = target == "burner/gray" ? .gray : .beige
+            if target == "burner/phrase" { order.engraving.method = .phrase; order.engraving.phrase = Engraving.phraseGroups[0].phrases[4] }
+            if target == "burner/none" { order.engraving.method = .none }
+            if ["burner/words", "burner/letters", "burner/card"].contains(target) { order.engraving.text = "نورة"; order.engraving.isConfirmed = true }
+            router.open(.burner)
             try? await Task.sleep(for: .seconds(2))
-            if target == "burner/card" { order.path = [.card] }
-            if target == "burner/review" { order.path = [.review] }
-        case "search": router.isSearching = true
+            if target == "burner/card" { order.sheet = .card }
+            if target == "burner/letters" { order.sheet = .letters }
+        case "search": router.search()
         case "cart": show(.cart, nil)
         case "cart/full": await ready(); show(.cart, sample)
         case "cart/sold-out": await ready(); show(.cart, soldOut)

@@ -13,37 +13,26 @@ struct OrderPlacedView: View {
     private func product(_ line: CartLine) -> Product? { catalog.catalog.product(handle: line.productHandle) }
 
     var body: some View {
-        GeometryReader { space in
-            let height = space.size.height + space.safeAreaInsets.top
-            ScrollView {
-                VStack(spacing: -Radius.sheet) {
-                    picture(width: space.size.width, height: max(300, height * 0.52), top: space.safeAreaInsets.top)
-                    words.background(Palette.page, in: UnevenRoundedRectangle(topLeadingRadius: Radius.sheet, topTrailingRadius: Radius.sheet))
-                }
+        ScrollView {
+            VStack(spacing: 0) {
+                PageTop(height: 236) { picture }.accessibilityHidden(true)
+                words
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .ignoresSafeArea(.container, edges: .top)
         }
+        .scrollBounceBehavior(.basedOnSize)
         .background(Palette.page)
-        .preferredColorScheme(burner == nil ? .light : .dark)
-        .environment(\.colorScheme, .light)
+        .pinnedStep { Button("تم") { dismiss() }.buttonStyle(.main).accessibilityIdentifier("done") }
         .sensoryFeedback(.success, trigger: isShown)
         .onAppear { isShown = true }
     }
 
     private var burner: BurnerColour? { pieces.compactMap { product($0)?.burnerColour }.first }
 
-    @ViewBuilder private func picture(width: CGFloat, height: CGFloat, top: CGFloat) -> some View {
+    @ViewBuilder private var picture: some View {
         if let burner {
-            let scale = width / 402
-            PlacedPhoto(colour: burner, place: burner == .beige ? PhotoPlace(x: -22 * scale, y: -262 * scale, width: 424 * scale) : .near(burner, screen: width, top: top, sheetTop: height - Radius.sheet))
-                .frame(width: width, height: height).clipped()
-                .overlay(alignment: .top) { LinearGradient(colors: [Palette.night.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom).frame(height: 140) }
-                .accessibilityHidden(true)
+            BurnerPicture(colour: burner).frame(width: 300)
         } else if let perfume = pieces.compactMap({ product($0) }).first {
-            BottlePicture(product: perfume, width: width, height: height, top: top).accessibilityHidden(true)
-        } else {
-            Palette.photo.frame(width: width, height: height)
+            BottlePicture(product: perfume, detail: .page, fill: 0.88)
         }
     }
 
@@ -59,7 +48,6 @@ struct OrderPlacedView: View {
                 next("نحفر ونجهّز", Text(hasCard ? "المبخرة مع كرت الإهداء." : "المبخرة كما راجعتها."))
                 next(pieces.count == engraved.count ? "تصلك" : "تصلك المبخرة", Text("خلال 14 يومًا من تأكيد الحجز، والشحن مجاني."), isLast: true)
             }
-            Button("تم") { dismiss() }.buttonStyle(.main).padding(.top, Space.group).accessibilityIdentifier("done")
             AskOnWhatsApp(title: "اسألنا عن طلبك في واتساب").frame(maxWidth: .infinity).padding(.top, Space.tight)
         }
         .padding(.horizontal, Space.margin).padding(.top, Space.group).padding(.bottom, Space.close)

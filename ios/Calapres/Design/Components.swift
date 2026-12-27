@@ -16,8 +16,8 @@ struct MainButtonStyle: ButtonStyle {
             .foregroundStyle(ink)
             .padding(.horizontal, Space.group).padding(.vertical, Space.near)
             .frame(maxWidth: .infinity, minHeight: Size.main)
-            .background(ground(configuration.isPressed), in: .capsule)
-            .contentShape(.capsule)
+            .background(ground(configuration.isPressed), in: .rect(cornerRadius: Radius.main))
+            .contentShape(.rect(cornerRadius: Radius.main))
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(Motion.press, value: configuration.isPressed)
     }
@@ -94,16 +94,16 @@ struct PricedLabel: View {
 }
 
 struct RoundIcon: View {
-    enum Look { case soft, action, done, plain }
+    enum Look { case soft, plain }
     let symbol: String
     var look = Look.soft
 
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(look == .action ? Palette.action : look == .done ? Palette.page : Palette.ink)
+            .foregroundStyle(Palette.ink)
             .frame(width: Size.touch, height: Size.touch)
-            .background(look == .plain ? .clear : look == .done ? Palette.action : Palette.field, in: .circle)
+            .background(look == .plain ? .clear : Palette.field, in: .circle)
             .contentShape(.circle)
     }
 }
@@ -126,30 +126,9 @@ struct TouchRing: View {
     }
 }
 
-struct PhotoTag: View {
-    let title: String
-    var isOn = false
-    var ringLast = false
-
-    var body: some View {
-        HStack(spacing: Space.near) {
-            if !ringLast { ring }
-            Text(title).font((isOn ? TextRole.supportStrong : .support).font)
-            if ringLast { ring }
-        }
-        .foregroundStyle(isOn ? Palette.page : Palette.ink)
-        .padding(.leading, ringLast ? Space.inner : Space.near).padding(.trailing, ringLast ? Space.near : Space.inner)
-        .frame(minHeight: Size.tag)
-        .background(isOn ? Palette.action : Palette.page.opacity(0.94), in: .capsule)
-        .frame(minHeight: Size.touch)
-        .contentShape(.rect)
-    }
-
-    private var ring: some View { TouchRing(isSmall: true, colour: isOn ? Palette.page : Palette.action) }
-}
-
 // MARK: Choosing
 
+/// Filled with the brand's colour once chosen.
 struct Chip: View {
     let title: String
     var isOn = false
@@ -161,52 +140,43 @@ struct Chip: View {
             Text(title).font((isOn ? TextRole.supportStrong : .support).font)
             if let symbol { Image(systemName: symbol).font(.system(size: 12, weight: .medium)) }
         }
-        .foregroundStyle(isOff ? Palette.quiet : Palette.ink)
-        .padding(.horizontal, Space.inner).padding(.vertical, Space.near)
-        .frame(minHeight: Size.touch)
-        .chosen(isOn, in: .capsule)
+        .foregroundStyle(isOn ? Palette.page : isOff ? Palette.quiet : Palette.ink)
+        .padding(.horizontal, Space.inner).padding(.vertical, 6)
+        .frame(minHeight: 36)
+        .background(isOn ? Palette.action : Palette.field, in: .capsule)
+        .frame(minHeight: Size.touch).contentShape(.rect)
     }
 }
 
 extension View {
-    /// Filled while waiting; page-coloured with a clear ring once chosen.
-    func chosen(_ isOn: Bool, in shape: some InsettableShape) -> some View {
-        background(isOn ? Palette.page : Palette.field, in: shape)
-            .overlay { shape.strokeBorder(isOn ? Palette.action : .clear, lineWidth: 2) }
-            .contentShape(shape)
+    /// A tile that can be picked: a clear ring once chosen.
+    func picked(_ isOn: Bool, ground: Color = Palette.field) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.tile)
+        return background(ground, in: shape).overlay { shape.strokeBorder(isOn ? Palette.action : .clear, lineWidth: 2) }.contentShape(shape)
     }
 }
 
-/// The row of choices that decides what a sheet shows.
+/// A row of equal choices, one of them chosen.
 struct Segments<Value: Hashable>: View {
     let options: [(value: Value, title: String, id: String)]
     @Binding var selection: Value
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var space
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: Space.near) {
             ForEach(options, id: \.value) { option in
                 let isOn = option.value == selection
                 Button { withAnimation(Motion.choose) { selection = option.value } } label: {
-                    Text(option.title).font((isOn ? TextRole.supportStrong : .support).font).foregroundStyle(Palette.ink)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, minHeight: Size.touch - 8)
-                        .background {
-                            if isOn {
-                                Capsule().fill(Palette.page).shadow(color: Palette.ink.opacity(0.16), radius: 2.5, y: 1)
-                                    .matchedGeometryEffect(id: reduceMotion ? option.id : "on", in: space)
-                            }
-                        }
-                        .padding(.vertical, 4).contentShape(.rect)
+                    Text(option.title).font((isOn ? TextRole.supportStrong : .support).font).foregroundStyle(isOn ? Palette.page : Palette.ink)
+                        .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, Space.tight)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(isOn ? Palette.action : Palette.field, in: .rect(cornerRadius: Radius.tile))
+                        .frame(minHeight: Size.touch).contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableStyle())
                 .accessibilityAddTraits(isOn ? .isSelected : [])
                 .accessibilityIdentifier(option.id)
             }
         }
-        .padding(.horizontal, 4)
-        .background(Palette.field, in: .capsule)
         .sensoryFeedback(.selection, trigger: selection)
     }
 }
@@ -275,7 +245,7 @@ struct Message: View {
             if let link { LinkButton(link, action: action).padding(.vertical, -10) }
         }
         .padding(Space.inner)
-        .background(Palette.field, in: .rect(cornerRadius: Radius.field))
+        .background(Palette.field, in: .rect(cornerRadius: Radius.tile))
         .accessibilityElement(children: .contain)
     }
 }
@@ -350,6 +320,37 @@ struct Question: View {
     }
 }
 
+// MARK: Sheets
+
+/// A page as tall as what it holds, with its one step kept in reach at the bottom.
+struct FittedPage<Content: View, Footer: View>: View {
+    let measured: (CGFloat) -> Void
+    @ViewBuilder let content: Content
+    @ViewBuilder let footer: Footer
+    /// Room for the system's bar on pages that have one.
+    @State private var bar: CGFloat = 0
+    @State private var contentHeight: CGFloat = 0
+    @State private var footerHeight: CGFloat = 0
+
+    var body: some View {
+        ScrollView {
+            content.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.margin)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { bar = $0 }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            footer.padding(.horizontal, Space.margin).padding(.bottom, Space.close).background(Palette.page)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
+        }
+        .background(Palette.page)
+        .onChange(of: contentHeight + footerHeight + bar, initial: true) { _, height in
+            if contentHeight > 0, footerHeight > 0 { measured(height.rounded(.up)) }
+        }
+    }
+}
+
 // MARK: Pictures
 
 /// A picture kept in the app, filling its place. Photographs never mirror in Arabic.
@@ -359,54 +360,12 @@ struct Photo: View {
     var body: some View { Image(resource).resizable().scaledToFill() }
 }
 
-/// The small picture of a product in lists: its studio scene when there is one, or the store's own picture.
-struct Thumbnail: View {
-    let product: Product
-    var width: CGFloat = 52
-    var height: CGFloat = 64
-
-    var body: some View {
-        Palette.photo
-            .overlay {
-                if let colour = product.burnerColour {
-                    Photo(resource: colour.linePicture)
-                } else if let scene = StudioMedia.thumbnail(for: product) {
-                    Photo(resource: scene)
-                } else if let url = product.primaryImageURL {
-                    // The store's pictures leave a wide margin around the bottle.
-                    StoreImage(url: url, width: height * 1.35).frame(width: height * 1.35, height: height * 1.35)
-                } else {
-                    Text(String((product.latinTitle ?? product.vendor).prefix(1))).font(.custom("BodoniModa-Regular", size: 28)).foregroundStyle(Palette.quiet)
-                }
-            }
-            .frame(width: width, height: height)
-            .clipShape(.rect(cornerRadius: Radius.small))
-            .accessibilityHidden(true)
-    }
-}
-
 extension BurnerColour {
     var photo: ImageResource {
         switch self {
         case .beige: .burnerBeige
         case .white: .burnerWhite
         case .gray: .burnerGray
-        }
-    }
-
-    var linePicture: ImageResource {
-        switch self {
-        case .beige: .lineBeige
-        case .white: .lineWhite
-        case .gray: .lineGray
-        }
-    }
-
-    var cloth: ImageResource {
-        switch self {
-        case .beige: .clothBeige
-        case .white: .clothWhite
-        case .gray: .clothGray
         }
     }
 }
@@ -466,6 +425,8 @@ struct FlowLayout: Layout {
 enum Count {
     /// «عطر واحد، عطران، 5 عطور، 14 عطرًا»
     static func perfumes(_ count: Int) -> String { words(count, one: "عطر واحد", two: "عطران", few: "عطور", many: "عطرًا", none: "لا عطور") }
+    /// «3 مباخر»
+    static func burners(_ count: Int) -> String { words(count, one: "مبخرة واحدة", two: "مبخرتان", few: "مباخر", many: "مبخرة", none: "لا مباخر") }
     static func perfumesToShow(_ count: Int) -> String { words(count, one: "عطرًا واحدًا", two: "عطرين", few: "عطور", many: "عطرًا", none: "العطور") }
     static func pieces(_ count: Int) -> String { words(count, one: "قطعة واحدة", two: "قطعتان", few: "قطع", many: "قطعة", none: "") }
 

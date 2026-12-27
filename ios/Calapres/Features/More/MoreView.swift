@@ -25,19 +25,12 @@ enum InfoPage: String, Identifiable {
 }
 
 struct MoreView: View {
-    @Environment(CatalogStore.self) private var catalog
-    @Environment(FavoritesStore.self) private var favorites
-    @Environment(Router.self) private var router
     @Environment(\.openURL) private var openURL
     @State private var page: InfoPage?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.group) {
-                VStack(spacing: 0) {
-                    row("المفضلة", symbol: "heart", side: { saved }) { router.open(.favorites) }.accessibilityIdentifier("favorites")
-                    Rule()
-                }
                 section("تواصل معنا") {
                     row("واتساب", symbol: "message", side: { address("050 872 7687") }) { openURL(Contact.whatsApp) }
                     row("البريد", symbol: "envelope", side: { address("info@calapres.com") }) { openURL(Contact.mail) }
@@ -66,18 +59,11 @@ struct MoreView: View {
             .padding(.horizontal, Space.margin).padding(.top, Space.near).padding(.bottom, Space.section)
         }
         .background(Palette.page)
-        .navigationTitle("المزيد")
+        .pageHeader("المزيد")
         .sheet(item: $page) { SafariView(url: $0.url).ignoresSafeArea() }
-        .onChange(of: router.closings) { page = nil }
     }
 
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
-
-    private var saved: some View {
-        HStack(spacing: Space.tight) {
-            ForEach(Array(favorites.products(in: catalog.catalog).prefix(3))) { Thumbnail(product: $0, width: 28, height: 36) }
-        }
-    }
 
     private func section(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0) {

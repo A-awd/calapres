@@ -13,7 +13,7 @@ settings are needed.
 | `Calapres/Domain` | Products, prices, search, engraving, gift card, cart |
 | `Calapres/Shopify` | Everything that talks to the store |
 | `Calapres/Stores` | Catalog, cart and favourites while the app runs |
-| `Calapres/Features` | One folder per screen |
+| `Calapres/Features` | One folder per part of the shop: home, shop, product, cart, more |
 | `CalapresTests` | Rules, plus live checks of the catalog and an anonymous cart |
 | `CalapresUITests` | A full shopping walk that also takes the screenshots |
 | `scripts` | Checks and pictures for the test machine; `keep_pictures.sh` photographs every screen |

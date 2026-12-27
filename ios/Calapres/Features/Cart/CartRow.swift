@@ -5,34 +5,33 @@ struct CartRow: View {
     @Environment(CartStore.self) private var store
     @Environment(Router.self) private var router
     let line: CartLine
-    @State private var isOpen = false
-    @Namespace private var space
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var product: Product? { catalog.catalog.product(handle: line.productHandle) }
     private var perfume: Product? { product.flatMap { $0.kind == .burner ? nil : $0 } }
 
     var body: some View {
-        if let perfume { row.opensBottle(perfume, isOpen: $isOpen, in: space) } else { row }
-    }
-
-    private var row: some View {
-        HStack(alignment: .top, spacing: Space.close) {
+        HStack(alignment: .top, spacing: 14) {
             picture
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: Space.close) {
-                    Text(title).type(.label, line.isSoldOut ? Palette.quiet : Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
-                    if !line.isSoldOut { Text(line.price.formatted).type(.label).lineLimit(1) }
-                }
+                Text(title).type(.label, line.isSoldOut ? Palette.quiet : Palette.ink)
                 details
+                Spacer(minLength: Space.near)
                 if line.isSoldOut {
                     soldOut
-                } else if !line.isGiftCard {
-                    stepper.padding(.top, Space.close)
+                } else {
+                    // At the largest text sizes the count goes under the price instead of squeezing it.
+                    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.near)) : AnyLayout(HStackLayout(spacing: Space.near))
+                    layout {
+                        Text(line.price.formatted).type(.label).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        if line.isGiftCard { removeCard } else { stepper }
+                    }
                     if store.shortage(of: line) == .notEnough { ProblemNote(text: "لا تتوفر كمية أكبر الآن.").padding(.top, Space.near) }
                 }
             }
+            .frame(minHeight: 120)
         }
-        .padding(.vertical, Space.inner)
+        .padding(.vertical, 14)
         .allowsHitTesting(!store.isWorking)
     }
 
@@ -49,18 +48,20 @@ struct CartRow: View {
             let colour = BurnerColour.allCases.first { $0.cardColour == line.value("_لون الكرت") } ?? .beige
             Palette.photo
                 .overlay {
-                    colour.paper.frame(width: 42, height: 59).shadow(color: Palette.ink.opacity(0.16), radius: 4, y: 3)
-                        .overlay { Image(.monogram).resizable().scaledToFit().frame(height: 20).foregroundStyle(colour.paperInk) }
+                    colour.paper.frame(width: 60, height: 84).shadow(color: Palette.ink.opacity(0.16), radius: 4, y: 3)
+                        .overlay { Image(.monogram).resizable().scaledToFit().frame(height: 28).foregroundStyle(colour.paperInk) }
                 }
-                .frame(width: 64, height: 80).clipShape(.rect(cornerRadius: Radius.small)).accessibilityHidden(true)
-        } else if let perfume {
-            Button { isOpen = true } label: { Thumbnail(product: perfume, width: 64, height: 80).zoomSource(perfume.handle, in: space) }
-                .buttonStyle(PressableStyle()).accessibilityLabel("افتح \(perfume.editionTitle)")
+                .frame(width: 104, height: 120).clipShape(.rect(cornerRadius: Radius.tile)).accessibilityHidden(true)
         } else if let product {
-            Thumbnail(product: product, width: 64, height: 80)
+            let tile = ProductPicture(product: product, detail: .small).frame(width: 104, height: 120)
+            if product.kind == .burner {
+                tile
+            } else {
+                Button { router.open(.perfume(product)) } label: { tile }.buttonStyle(PressableStyle()).accessibilityLabel("افتح \(product.editionTitle)")
+            }
         } else {
-            Palette.photo.overlay { if let url = line.imageURL { StoreImage(url: url, width: 80) } }
-                .frame(width: 64, height: 80).clipShape(.rect(cornerRadius: Radius.small)).accessibilityHidden(true)
+            Palette.photo.overlay { if let url = line.imageURL { StoreImage(url: url, width: 104) } }
+                .frame(width: 104, height: 120).clipShape(.rect(cornerRadius: Radius.tile)).accessibilityHidden(true)
         }
     }
 
@@ -68,35 +69,27 @@ struct CartRow: View {
 
     @ViewBuilder private var details: some View {
         if line.isGiftCard {
-            HStack(alignment: .bottom, spacing: Space.close) {
-                VStack(alignment: .leading, spacing: 0) {
-                    let names = [("إلى", line.value("إلى")), ("من", line.value("من"))].compactMap { label, name in name.map { "\(label) \($0)" } }
-                    if !names.isEmpty { Text(names.joined(separator: "، ")).type(.support, Palette.quiet) }
-                    if let message = line.value("رسالتك") { Text(message).type(.support) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Button { change(to: 0) } label: { RoundIcon(symbol: "trash", look: .plain) }
-                    .buttonStyle(PressableStyle()).accessibilityLabel("إزالة الكرت").accessibilityIdentifier("remove-line")
-            }
+            let names = [("إلى", line.value("إلى")), ("من", line.value("من"))].compactMap { label, name in name.map { "\(label) \($0)" } }
+            if !names.isEmpty { Text(verbatim: names.joined(separator: "، ")).type(.support, Palette.quiet) }
+            if let message = line.value("رسالتك") { Text(message).type(.support).lineLimit(3) }
         } else if let text = line.engravedText {
-            Text("نص الحفر").type(.support, Palette.quiet)
-            Text(text).type(.heading, Palette.engraved).accessibilityIdentifier("engraved-text")
+            HStack(alignment: .firstTextBaseline, spacing: Space.tight) {
+                Text("الحفر:").type(.support, Palette.quiet)
+                Text(text).type(.supportStrong, Palette.engraved).accessibilityIdentifier("engraved-text")
+            }
             if let shape = line.value("الشكل المطلوب") { Text(shape).type(.support, Palette.quiet).lineLimit(2) }
         } else if line.isEngraved {
             Text("حفر صورتك المرفقة").type(.support, Palette.quiet)
         } else if product?.kind == .burner {
             Text("بدون حفر").type(.support, Palette.quiet)
         } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: Space.near) { names }.fixedSize()
-                VStack(alignment: .leading, spacing: 0) { names }
-            }
+            Text(verbatim: [product?.houseTitle, line.displayVariant].compactMap { $0 }.joined(separator: "، ")).type(.support, Palette.quiet)
         }
     }
 
-    @ViewBuilder private var names: some View {
-        if let latin = product?.latinTitle { Text(latin).type(.latin, Palette.quiet) }
-        if let variant = line.displayVariant { Text(variant).type(.support, Palette.quiet) }
+    private var removeCard: some View {
+        Button { change(to: 0) } label: { RoundIcon(symbol: "trash") }
+            .buttonStyle(PressableStyle()).accessibilityLabel("إزالة الكرت").accessibilityIdentifier("remove-line")
     }
 
     /// Said on the line itself, before the customer goes to pay.
@@ -106,7 +99,7 @@ struct CartRow: View {
             HStack(spacing: Space.margin) {
                 LinkButton("أزله") { change(to: 0) }.accessibilityIdentifier("remove-line")
                 if let family = ScentFamily.allCases.first(where: { perfume?.families.contains($0) ?? false }) {
-                    LinkButton("عطور من عائلته") { router.open(.perfumes(PerfumeFilter(family: family)), in: .perfumes) }
+                    LinkButton("عطور من عائلته") { router.shop(.perfumes, PerfumeFilter(family: family)) }
                 }
             }
         }

@@ -5,6 +5,8 @@ enum Palette {
     static let page = Color(hex: 0xFFFEFA)
     static let photo = Color(hex: 0xF6F5F1)
     static let field = Color(hex: 0xF2EDE4)
+    /// The ground under the burner on the first screen.
+    static let sand = Color(hex: 0xE9DFD0)
     static let rule = Color(hex: 0xE6DFD7, contrast: 0x8A776C)
     static let edge = Color(hex: 0x8A776C, contrast: 0x5C4E46)
     static let quiet = Color(hex: 0x70665F, contrast: 0x4C433D)
@@ -30,38 +32,37 @@ extension Color {
 
 enum Space {
     static let tight: CGFloat = 4, near: CGFloat = 8, close: CGFloat = 12, inner: CGFloat = 16
-    static let margin: CGFloat = 20, group: CGFloat = 24, section: CGFloat = 32, block: CGFloat = 48
+    static let margin: CGFloat = 16, group: CGFloat = 24, section: CGFloat = 32, block: CGFloat = 48
 }
 
 enum Radius {
-    static let small: CGFloat = 8, field: CGFloat = 16, sheet: CGFloat = 34
+    static let small: CGFloat = 10, tile: CGFloat = 12, main: CGFloat = 14, banner: CGFloat = 16, sheet: CGFloat = 34
 }
 
 enum Size {
-    static let touch: CGFloat = 44, main: CGFloat = 56, tag: CGFloat = 34, ring: CGFloat = 26
+    static let touch: CGFloat = 44, main: CGFloat = 54, ring: CGFloat = 26
 }
 
 enum Motion {
     static let press = Animation.easeOut(duration: 0.1)
     static let choose = Animation.easeOut(duration: 0.18)
-    static let approach = Animation.spring(response: 0.4, dampingFraction: 1)
     static let still = Animation.easeInOut(duration: 0.2)
 }
 
 /// Every text role in the app. All of them follow the phone's text size.
 enum TextRole {
-    case hero, title, heading, label, body, support, supportStrong, note, latin, proof
+    case title, heading, label, item, body, support, supportStrong, note, latin, proof
 
     fileprivate var spec: (name: String, size: CGFloat, line: CGFloat, style: Font.TextStyle) {
         switch self {
-        case .hero: ("Rubik-Light", 42, 56, .largeTitle)
-        case .title: ("Rubik-Medium", 34, 46, .largeTitle)
-        case .heading: ("Rubik-Medium", 22, 32, .title2)
+        case .title: ("Rubik-Medium", 24, 33, .title)
+        case .heading: ("Rubik-Medium", 20, 28, .title3)
         case .label: ("Rubik-Medium", 17, 24, .headline)
-        case .body: ("Rubik-Regular", 17, 26, .body)
+        case .item: ("Rubik-Medium", 16, 24, .callout)
+        case .body: ("Rubik-Regular", 16, 25, .callout)
         case .support: ("Rubik-Regular", 15, 23, .subheadline)
         case .supportStrong: ("Rubik-Medium", 15, 23, .subheadline)
-        case .note: ("Rubik-Regular", 13, 20, .footnote)
+        case .note: ("Rubik-Regular", 13, 19, .footnote)
         case .proof: ("Rubik-Medium", 56, 76, .largeTitle)
         case .latin: ("BodoniModa-Regular", 17, 22, .body)
         }
@@ -87,7 +88,7 @@ enum SystemBars {
             UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(name: name, size: size) ?? .preferredFont(forTextStyle: style), maximumPointSize: size * 1.6)
         }
         let ink = UIColor(Palette.ink)
-        UINavigationBar.appearance().largeTitleTextAttributes = [.font: font("Rubik-Medium", 34, .largeTitle), .foregroundColor: ink]
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: font("Rubik-Medium", 24, .title1), .foregroundColor: ink]
         UINavigationBar.appearance().titleTextAttributes = [.font: font("Rubik-Medium", 17, .headline), .foregroundColor: ink]
         let title: [NSAttributedString.Key: Any] = [.font: UIFont(name: "Rubik-Medium", size: 11) ?? .systemFont(ofSize: 11)]
         let tabs = UITabBarAppearance()

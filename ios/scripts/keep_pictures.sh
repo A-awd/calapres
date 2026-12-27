@@ -28,40 +28,48 @@ picture() {
   echo "$name after $((SECONDS - start)) s"
 }
 
-picture 01-start -open start
-picture 02-start-colours -open start -scroll 900
-picture 03-start-end -open start -scroll 5000
-picture 04-start-offline -open start/offline
-picture 05-burner -open burner
-picture 06-burner-words -open burner/words
-picture 07-burner-gray -open burner/gray
-picture 08-burner-card -open burner/card
-picture 09-burner-review -open burner/review
-picture 10-perfumes -open perfumes
-picture 11-perfumes-all -open perfumes/all
-# With the first, this one shows every perfume, so an empty place in the list is seen.
-picture 12-perfumes-end -open perfumes/all -scroll 5000
-picture 13-perfumes-none -open perfumes/none
-picture 14-perfumes-loading -open perfumes/loading
-picture 15-perfumes-first-offline -open perfumes/first-offline
-picture 16-perfumes-store-down -open perfumes/store-down
-picture 17-perfumes-saved -open perfumes/saved
-picture 18-cart-empty -open cart
-picture 19-cart-full -open cart/full
-picture 21-cart-sold-out -open cart/sold-out
-picture 22-cart-failed -open cart/failed
-picture 23-order-engraved -open order/engraved
-picture 24-order-perfume -open order/perfume
-picture 25-more -open more
-picture 26-more-end -open more -scroll 5000
-picture 27-favorites-empty -open more/favorites
-picture 28-favorites -open more/saved
-picture 29-search -open search
+picture 01-home -open home
+picture 02-home-more -open home -scroll 620
+picture 03-home-end -open home -scroll 5000
+picture 04-home-offline -open home/offline
+picture 05-shop -open shop
+picture 06-shop-end -open shop -scroll 5000
+picture 07-shop-burners -open shop/burners
+picture 08-shop-hair -open shop/hair
+picture 09-shop-filtered -open shop/filtered
+picture 10-shop-none -open shop/none
+picture 11-shop-loading -open shop/loading
+picture 12-shop-first-offline -open shop/first-offline
+picture 13-shop-store-down -open shop/store-down
+picture 14-perfume -open perfume/sizes
+picture 15-perfume-scene -open perfume/scene -scroll 420
+picture 16-perfume-end -open perfume/sizes -scroll 5000
+picture 17-burner -open burner
+picture 18-burner-words -open burner/words
+picture 19-burner-end -open burner/words -scroll 5000
+picture 20-burner-phrase -open burner/phrase
+picture 21-burner-none -open burner/none
+picture 22-burner-gray -open burner/gray
+picture 23-burner-letters -open burner/letters
+picture 24-burner-card -open burner/card
+picture 25-cart-empty -open cart
+picture 26-cart-full -open cart/full
+picture 27-cart-end -open cart/full -scroll 5000
+picture 28-cart-sold-out -open cart/sold-out
+picture 29-cart-failed -open cart/failed
+picture 30-order-engraved -open order/engraved
+picture 31-order-perfume -open order/perfume
+picture 32-more -open more
+picture 33-more-end -open more -scroll 5000
+picture 34-favorites-empty -open favorites
+picture 35-favorites -open favorites/saved
+picture 36-search -open search
 # The same screens for somebody who needs very large text.
 xcrun simctl ui "$PHONE" content_size accessibility-large
-picture 30-large-start -open start
-picture 31-large-burner -open burner/words
-picture 32-large-perfumes -open perfumes/all
-picture 33-large-cart -open cart/full
+picture 40-large-home -open home
+picture 41-large-shop -open shop
+picture 42-large-burner -open burner/words
+picture 43-large-perfume -open perfume/sizes
+picture 44-large-cart -open cart/full
 xcrun simctl ui "$PHONE" content_size large
 xcrun simctl terminate "$PHONE" com.calapres.app > /dev/null 2>&1 || true

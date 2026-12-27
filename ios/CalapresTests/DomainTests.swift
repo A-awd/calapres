@@ -239,6 +239,25 @@ private let burner = Product(
     }
 }
 
+@Suite struct BottleTests {
+    /// A dark bottle, off centre on the store's off-white ground.
+    @Test func standsOnTheShelfsGround() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let source = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 400), format: format).image {
+            UIColor(red: 0.96, green: 0.955, blue: 0.94, alpha: 1).setFill()
+            $0.fill(CGRect(x: 0, y: 0, width: 400, height: 400))
+            UIColor.black.setFill()
+            $0.fill(CGRect(x: 200, y: 100, width: 100, height: 200))
+        }
+        let bottle = Bottle.prepare(source)
+        #expect(abs(bottle.place.minX - 0.5) < 0.01 && abs(bottle.place.minY - 0.25) < 0.01)
+        #expect(abs(bottle.place.width - 0.25) < 0.01 && abs(bottle.place.height - 0.5) < 0.01)
+        let picture = try #require(bottle.image.cgImage), data = try #require(picture.dataProvider?.data as Data?)
+        for spot in [0, picture.bytesPerRow * 40 + 40 * 4] { #expect((0..<3).map { Int(data[spot + $0]) } == Bottle.ground) }
+    }
+}
+
 /// The real store, without a token and without ever placing an order.
 @Suite(.serialized) @MainActor struct LiveStoreTests {
     @Test func catalogHasEverythingTheScreensNeed() async throws {

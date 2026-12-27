@@ -4,6 +4,7 @@ import SwiftUI
 struct CartView: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(CartStore.self) private var store
+    @Environment(Router.self) private var router
     @State private var checkout: CheckoutVisit?
     @State private var isOrdered = false
     @State private var checkoutFailed = false
@@ -14,23 +15,26 @@ struct CartView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         ForEach(cart.lines) { line in
-                            Rule()
                             CartRow(line: line)
+                            Rule()
                         }
+                        summary(cart).padding(.top, Space.margin)
                     }
-                    .padding(.horizontal, Space.margin).padding(.top, Space.near).padding(.bottom, Space.group)
+                    .padding(.horizontal, Space.margin).padding(.bottom, Space.group)
                 }
                 .refreshable { await store.restore() }
-                .safeAreaInset(edge: .bottom, spacing: 0) { summary(cart) }
+                .pinnedStep { VStack(spacing: Space.close) { news; step(cart) } }
             } else {
-                EmptyCart().safeAreaInset(edge: .bottom) { news.padding(Space.margin) }
+                ScrollView {
+                    EmptyPage(symbol: "bag", title: "سلّتك فارغة", text: "اختر عطرًا، أو مبخرة عليها اسمك.", button: "تصفّح المتجر") { router.shop(.perfumes) }
+                }
+                .safeAreaInset(edge: .bottom) { news.padding(Space.margin) }
             }
         }
         .background(Palette.page)
         .animation(Motion.choose, value: store.removed)
         .animation(Motion.choose, value: checkoutFailed)
-        .navigationTitle("السلة")
-        .toolbar { pieces }
+        .pageHeader("السلة") { if !store.isEmpty { Text(Count.pieces(store.count)).type(.support, Palette.quiet).fixedSize() } }
         .task(id: store.removed) {
             guard store.removed != nil else { return }
             try? await Task.sleep(for: .seconds(8))
@@ -54,16 +58,6 @@ struct CartView: View {
         }
     }
 
-    @ToolbarContentBuilder private var pieces: some ToolbarContent {
-        if #available(iOS 26, *) {
-            ToolbarItem(placement: .topBarTrailing) { count }.sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .topBarTrailing) { count }
-        }
-    }
-
-    private var count: some View { Text(Count.pieces(store.count)).type(.support, Palette.quiet).fixedSize() }
-
     /// What just happened to the cart, right above the step it matters for.
     @ViewBuilder private var news: some View {
         if checkoutFailed {
@@ -81,39 +75,34 @@ struct CartView: View {
     }
 
     private func summary(_ cart: Cart) -> some View {
-        VStack(spacing: Space.close) {
-            news.padding(.horizontal, Space.margin)
-            VStack(spacing: 0) {
-                Rule()
-                VStack(spacing: Space.tight) {
-                    if let discount = cart.discount { row("الخصم") { Text(discount.formatted).type(.support) } }
-                    row("الشحن داخل السعودية") { Text("مجاني").type(.support) }
-                    HStack {
-                        Text("الإجمالي").type(.label)
-                        Spacer(minLength: Space.close)
-                        if store.isWorking {
-                            HStack(spacing: Space.near) { ProgressView(); Text("نحدّث السلة").type(.support, Palette.quiet) }
-                        } else {
-                            Text(cart.total.formatted).type(.heading).accessibilityIdentifier("cart-total")
-                        }
-                    }
-                    .frame(minHeight: 36)
-                    Text("العنوان وطريقة الدفع في الخطوة التالية.").type(.note, Palette.quiet).frame(maxWidth: .infinity, alignment: .leading)
-                    step(cart).padding(.top, Space.near)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("ملخص الطلب").type(.label).accessibilityAddTraits(.isHeader).padding(.bottom, Space.tight)
+            row("المنتجات", cart.discount.map { cart.total + $0 }?.formatted ?? cart.total.formatted)
+            if let discount = cart.discount { row("الخصم", discount.formatted) }
+            row("الشحن داخل السعودية", "مجاني")
+            Rule().padding(.top, Space.near)
+            HStack {
+                Text("الإجمالي").type(.heading)
+                Spacer(minLength: Space.close)
+                if store.isWorking {
+                    HStack(spacing: Space.near) { ProgressView(); Text("نحدّث السلة").type(.support, Palette.quiet) }
+                } else {
+                    Text(cart.total.formatted).type(.heading).accessibilityIdentifier("cart-total")
                 }
-                .padding(.horizontal, Space.margin).padding(.vertical, Space.close)
             }
-            .background(Palette.page)
+            .frame(minHeight: 48)
+            Text("العنوان وطريقة الدفع في الخطوة التالية.").type(.support, Palette.quiet)
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func row(_ title: String, @ViewBuilder value: () -> some View) -> some View {
-        HStack {
-            Text(title).type(.support, Palette.quiet)
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).type(.body, Palette.quiet)
             Spacer(minLength: Space.close)
-            value()
+            Text(value).type(.body)
         }
+        .padding(.vertical, Space.tight).accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func step(_ cart: Cart) -> some View {
@@ -150,49 +139,4 @@ struct CartView: View {
 private struct CheckoutVisit: Identifiable {
     let url: URL
     var id: URL { url }
-}
-
-private struct EmptyCart: View {
-    @Environment(Router.self) private var router
-    @Environment(BurnerOrder.self) private var order
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Button(action: write) {
-                    Color.clear.aspectRatio(402 / 372, contentMode: .fit)
-                        .overlay {
-                            GeometryReader { space in
-                                let scale = space.size.width / 402
-                                ZStack(alignment: .topLeading) {
-                                    PlacedPhoto(colour: .beige, place: PhotoPlace(x: -52 * scale, y: -372 * scale, width: 500 * scale))
-                                    HStack(spacing: Space.near) { TouchRing(); Text("المس الاسم").type(.supportStrong, Palette.page).lineLimit(1).dynamicTypeSize(...DynamicTypeSize.large) }
-                                        .offset(x: 278 * scale, y: 184 * scale)
-                                }
-                                .frame(width: space.size.width, height: space.size.height, alignment: .topLeading).clipped()
-                                .environment(\.layoutDirection, .leftToRight)
-                            }
-                        }
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain).accessibilityLabel("المس الاسم على المبخرة")
-                VStack(alignment: .leading, spacing: Space.tight) {
-                    Text("سلّتك فارغة").type(.heading).accessibilityAddTraits(.isHeader)
-                    Text("اكتب اسمًا على مبخرة، أو اختر عطرًا.").type(.support, Palette.quiet)
-                    HStack(spacing: Space.near) {
-                        Button("اكتب الاسم", action: write).buttonStyle(.main)
-                        Button("العطور") { router.show(.perfumes) }.buttonStyle(.main(.soft))
-                    }
-                    .padding(.top, Space.inner)
-                }
-                .padding(.horizontal, Space.margin).padding(.vertical, Space.group)
-            }
-            .padding(.top, Space.close)
-        }
-    }
-
-    private func write() {
-        router.show(.burner)
-        order.open()
-    }
 }
