@@ -29,7 +29,7 @@ struct CartRow: View {
                     if store.shortage(of: line) == .notEnough { ProblemNote(text: "لا تتوفر كمية أكبر الآن.").padding(.top, Space.near) }
                 }
             }
-            .frame(minHeight: 120)
+            .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
         }
         .padding(.vertical, 14)
         .allowsHitTesting(!store.isWorking)

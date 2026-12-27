@@ -48,6 +48,16 @@ extension View {
         background(Palette.page)
             .navigationTitle("").navigationBarTitleDisplayMode(.inline).toolbarRole(.editor)
             .toolbar(.hidden, for: .tabBar)
+            // Once the picture has gone, words pass under a plain bar and not between the buttons.
+            .overlayPreferenceValue(PagePicture.self, alignment: .top) { picture in
+                GeometryReader { page in
+                    let isGone = picture.map { page[$0].maxY < Space.near } ?? false
+                    Palette.page.frame(height: Space.near).overlay(alignment: .bottom) { Rule() }
+                        .background { Palette.page.ignoresSafeArea(edges: .top) }
+                        .opacity(isGone ? 1 : 0)
+                }
+                .allowsHitTesting(false).accessibilityHidden(true)
+            }
             .toolbar { ToolbarItem(placement: .topBarTrailing) { if let product { SaveButton(product: product) } } }
     }
 }
@@ -74,7 +84,7 @@ struct SearchField: View {
                 Text("ابحث عن عطر أو مبخرة").font(TextRole.item.font).fontWeight(.regular).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(Palette.quiet).padding(.horizontal, 14).frame(minHeight: Size.touch)
+            .foregroundStyle(Palette.quiet).padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: Size.touch)
             .background(Palette.field, in: .rect(cornerRadius: Radius.tile))
         }
         .buttonStyle(PressableStyle()).accessibilityIdentifier("search")
@@ -98,6 +108,11 @@ struct SectionHead: View {
     }
 }
 
+private struct PagePicture: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
 /// A picture at the top of a product page. Its ground continues under the clock and when the page is pulled.
 struct PageTop<Content: View>: View {
     let height: CGFloat
@@ -105,6 +120,7 @@ struct PageTop<Content: View>: View {
 
     var body: some View {
         content.frame(maxWidth: .infinity).frame(height: height)
+            .anchorPreference(key: PagePicture.self, value: .bounds) { $0 }
             .background(alignment: .bottom) { Palette.photo.frame(height: height + 900) }
             // Whatever is taller than its place may rise under the bar, but never over the words below.
             .mask(alignment: .bottom) { Rectangle().frame(height: height + 900) }

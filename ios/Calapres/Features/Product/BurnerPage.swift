@@ -86,7 +86,7 @@ struct BurnerPage: View {
                     .frame(maxHeight: .infinity, alignment: .top)
                     .overlay(alignment: .bottomTrailing) {
                         Text(order.engraving.isActive ? "مثال من أعمالنا" : "الصورة مع حفر، ومبخرتك تصلك بدونه").type(.note, Palette.quiet)
-                            .fixedSize().padding(.bottom, Space.near)
+                            .dynamicTypeSize(...DynamicTypeSize.xLarge).fixedSize().padding(.bottom, Space.near)
                     }
             }
             .animation(Motion.choose, value: order.colour).contentShape(.rect)
