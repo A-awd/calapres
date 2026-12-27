@@ -15,20 +15,11 @@ enum StudioMedia {
         }
     }
 
-    /// The studio scene of a perfume, kept in the app: the whole picture, and a small one for lists.
+    /// The studio scene of a perfume, kept in the app.
     static func scene(for product: Product) -> ImageResource? {
         switch product.handle {
         case "atelier-des-ors-lune-feline": .sceneLuneFeline
         case "dior-gris-dior": .sceneGrisDior
-        default: nil
-        }
-    }
-
-    static func thumbnail(for product: Product) -> ImageResource? {
-        switch product.handle {
-        case "atelier-des-ors-lune-feline": .thumbLuneFeline
-        case "dior-gris-dior": .thumbGrisDior
-        case "atelier-des-ors-rouge-saray": .thumbRougeSaray
         default: nil
         }
     }
