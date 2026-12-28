@@ -1,44 +1,6 @@
 #if DEBUG
 import SwiftUI
 
-/// For one test run: other ways of turning the clock white at launch, and what the app and the phone each say about it.
-@MainActor
-enum ClockTrial {
-    static let name = UserDefaults.standard.string(forKey: "clock")
-    static var windows: [UIWindow] { UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows) }
-
-    static func run(_ wanted: ColorScheme, tell: (ColorScheme) -> Void) async {
-        if name == "again" {
-            for scheme in [ColorScheme.light, wanted] {
-                try? await Task.sleep(for: .milliseconds(400))
-                tell(scheme)
-            }
-        }
-        if name == "window" { for window in windows { window.overrideUserInterfaceStyle = wanted == .dark ? .dark : .light } }
-    }
-
-    struct Readout: View {
-        @Environment(Router.self) private var router
-        let told: ColorScheme
-
-        private var words: String {
-            let styles = ClockTrial.windows.map { window -> String in "\(window.overrideUserInterfaceStyle.rawValue)/\(window.traitCollection.userInterfaceStyle.rawValue)" }
-            let bar: Int = ClockTrial.windows.first?.windowScene?.statusBarManager?.statusBarStyle.rawValue ?? -1
-            return "\(ClockTrial.name ?? "") router \(router.clock) told \(told) windows \(styles.joined(separator: " ")) bar \(bar)"
-        }
-
-        var body: some View {
-            if ClockTrial.name != nil {
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(verbatim: words)
-                        .font(.caption).padding(6).background(.white).foregroundStyle(.black).environment(\.layoutDirection, .leftToRight)
-                }
-                .allowsHitTesting(false)
-            }
-        }
-    }
-}
-
 /// Opens one screen, in one state, straight from launch, so a picture of it can be taken without touching the phone:
 /// `simctl launch <phone> com.calapres.app -open cart/full -scroll 900`. App Store builds leave this out.
 struct OpenedForAPicture: ViewModifier {

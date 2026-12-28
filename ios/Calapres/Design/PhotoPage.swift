@@ -24,7 +24,11 @@ struct PhotoPage<Picture: View, Words: View, Bar: View>: View {
                     VStack(alignment: .leading, spacing: 0) {
                         picture.frame(maxWidth: .infinity).frame(height: tall)
                             .background(alignment: .bottom) { ground.frame(height: tall + 900) }
-                            .onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY < 104 + foot } action: { isGone = $0 }
+                            .onGeometryChange(for: Bool.self) { $0.size.height > 0 && $0.frame(in: .global).maxY < 104 + foot } action: { gone in
+                                isGone = gone
+                                // Told here and not when `isGone` changes: the first layout changes it twice, and only the first change arrives.
+                                router.setWhiteClock(isDark && !gone, at: place)
+                            }
                         words
                     }
                 }
@@ -39,9 +43,9 @@ struct PhotoPage<Picture: View, Words: View, Bar: View>: View {
             }
         }
         .background(Palette.page)
-        .onChange(of: isDark && !isGone, initial: true) { _, isWhite in router.setWhiteClock(isWhite, at: place) }
+        .onChange(of: isDark) { router.setWhiteClock(isDark && !isGone, at: place) }
         .onAppear { router.setWhiteClock(isDark && !isGone, at: place) }
-        // Not taken back when the page goes: at launch the phone reports an early copy of a page as gone after the real one has come.
+        .onDisappear { router.setWhiteClock(false, at: place) }
     }
 }
 

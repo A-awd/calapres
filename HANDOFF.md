@@ -9,10 +9,11 @@ Tested: commit 6090830. The Release build for iPhone, the live store contract, 2
 both shopping walkthroughs passed, and the pictures of the screens were compared with the drawings.
 
 Open: right after launch the clock is black over the home photograph, and over the empty cart when the app opens
-there. On every later page it is white. Two fixes were tried and did not work: 17dc8b3 asked for a redraw, 8f036a3
-(the present code) tells the window one second after opening. Next to try, side by side in one run: telling it twice,
-starting dark, and setting the style on the window itself. On 8f036a3 the Release build, the live store contract, 27
-tests and the purchase walkthrough passed.
+there. On every later page it is white. The trial run of 6d67255 showed the cause: Router itself says light, because
+the first layout counts the photograph as scrolled away for a moment and the change back never arrives. PhotoPage now
+tells Router straight from the measurement. That change is NOT built or tested yet: it goes with the next run, and
+01-home must be looked at. The earlier attempts and the trial code are out again. On 6d67255 the Release build, the
+live store contract, 27 tests and the purchase walkthrough passed.
 
 Not tested: the checkout page, Apple Pay, a real iPhone and VoiceOver. No checkout was opened and no order placed.
 

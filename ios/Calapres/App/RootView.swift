@@ -5,9 +5,8 @@ struct RootView: View {
     @Environment(CartStore.self) private var cart
     @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var scenePhase
-    /// What the window has been told. What it is told while the app is still opening is lost, so it is told once that is over.
+    /// What the window has been told. A window that is not open yet does not listen, so it is told once the app is active.
     @State private var clock = ColorScheme.light
-    @State private var hasOpened = false
 
     var body: some View {
         @Bindable var router = router
@@ -29,21 +28,10 @@ struct RootView: View {
             async let bag: Void = cart.restore()
             _ = await (shop, bag)
         }
-        .task(id: scenePhase == .active ? router.clock : nil) {
-            guard scenePhase == .active else { return }
-            if !hasOpened {
-                guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
-                hasOpened = true
-            }
-            clock = router.clock
-            #if DEBUG
-            await ClockTrial.run(router.clock) { clock = $0 }
-            #endif
-        }
+        .task(id: scenePhase == .active ? router.clock : nil) { if scenePhase == .active { clock = router.clock } }
         .preferredColorScheme(clock)
         #if DEBUG
         .modifier(OpenedForAPicture())
-        .overlay { ClockTrial.Readout(told: clock) }
         #endif
     }
 
