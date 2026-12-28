@@ -30,17 +30,27 @@ struct RootView: View {
         }
         .task(id: scenePhase == .active ? router.clock : nil) { if scenePhase == .active { clock = router.clock } }
         .preferredColorScheme(clock)
+        .onChange(of: clock) { redrawClock() }
         #if DEBUG
         .modifier(OpenedForAPicture())
         #endif
     }
 
+    /// The window has changed, but the phone draws its clock again only when asked.
+    private func redrawClock() {
+        Task {
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                for window in scene.windows { window.rootViewController?.setNeedsStatusBarAppearanceUpdate() }
+            }
+        }
+    }
+
     private func screen(_ tab: AppTab, @ViewBuilder root: () -> some View) -> some View {
         NavigationStack(path: router.path(for: tab)) {
             root().toolbar(.hidden, for: .navigationBar).toolbar(.hidden, for: .tabBar).background { SwipeBack() }.opensProducts()
+                // Only the page is told it is light: the bars around it follow the window, so the clock can turn white.
+                .environment(\.colorScheme, .light)
         }
-        // Only the pages are told it is light: the clock follows the window, so it can turn white over a photograph.
-        .environment(\.colorScheme, .light)
         .tag(tab)
     }
 }
@@ -82,10 +92,13 @@ private struct TabsBar: View {
 extension View {
     func opensProducts() -> some View {
         navigationDestination(for: Route.self) { route in
-            switch route {
-            case .perfume(let product): PerfumePage(product: product)
-            case .burner: BurnerPage()
+            Group {
+                switch route {
+                case .perfume(let product): PerfumePage(product: product)
+                case .burner: BurnerPage()
+                }
             }
+            .environment(\.colorScheme, .light)
         }
     }
 }
