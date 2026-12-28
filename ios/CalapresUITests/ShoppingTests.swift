@@ -23,6 +23,8 @@ final class ShoppingTests: XCTestCase {
         sleep(2)
         keep("03-name-missing")
         name.typeText("نورة")
+        // A slow test machine shows the typed name late, and this button only comes with it.
+        XCTAssertTrue(app.buttons["letters"].waitForExistence(timeout: patience), "The typed name did not arrive")
         sleep(1)
         keep("04-typing")
         app.buttons["letters"].tap()
