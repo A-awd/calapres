@@ -1,3 +1,18 @@
+## 2026-12-28 — The iPhone app is laid out as a shop
+
+[Decision 0062](decisions/0062-iphone-app-store-layout.md). Only on the branch claude/ios-app. main, the live
+theme and the store settings are unchanged. The owner approved the drawing on 2026-12-27, and every page of the
+app now follows it. Payment, prices and stock rules are untouched.
+
+Tested: commit c37cc06. The Release build for iPhone, the live store contract, 28 unit and live store tests
+and both shopping walkthroughs passed, and the pictures of 41 screens were looked at and compared with the drawing.
+
+Not tested: the checkout page, Apple Pay, a real iPhone and VoiceOver. No checkout was opened and no order placed.
+
+Next: the owner looks at the pictures of the running app. The signed build of 2026-12-25 shows the old design, so
+TestFlight needs a new one, and App Store Connect still has no app record. Publication needs the owner's approval
+of that version.
+
 ## 2026-12-24 — Native iPhone app, approved design built and running in the simulator
 
 [Decision 0061](decisions/0061-native-iphone-app.md). The app is only on the branch claude/ios-app.
