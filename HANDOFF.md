@@ -1,3 +1,22 @@
+## 2026-12-28 — The iPhone app is redrawn around the shop's own photographs
+
+[Decision 0063](decisions/0063-iphone-app-trust-design.md). Only on the branch claude/ios-app. main, the live
+theme and the store settings are unchanged. The owner rejected the shop layout below ("looks like a scam"),
+approved new drawings the same day, and every page of the app now follows them. Six campaign photographs are in
+this public code with the owner's permission. Payment, prices and stock rules are untouched.
+
+Tested: commit 6090830. The Release build for iPhone, the live store contract, 27 unit and live store tests and
+both shopping walkthroughs passed, and the pictures of the screens were compared with the drawings.
+
+Open: the clock is black over the opening photograph and over the empty cart. Commit 17dc8b3 tries to fix it;
+look at 01-home in its pictures before calling it fixed.
+
+Not tested: the checkout page, Apple Pay, a real iPhone and VoiceOver. No checkout was opened and no order placed.
+
+Next: the owner looks at the pictures of the running app, and answers what proves the perfumes are original, how
+long a perfume takes to arrive, and whether to show the establishment's name. TestFlight needs a new signed build
+and an app record. Publication needs the owner's approval of that version.
+
 ## 2026-12-28 — The iPhone app is laid out as a shop
 
 [Decision 0062](decisions/0062-iphone-app-store-layout.md). Only on the branch claude/ios-app. main, the live

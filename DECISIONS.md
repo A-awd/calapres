@@ -36,6 +36,8 @@ canary. No provider, funding or architecture decision changed during the documen
 
 ## Active decisions
 
+- [0063 — iPhone app trust design](decisions/0063-iphone-app-trust-design.md) — Every page redrawn around the campaign photographs, with a section saying who the customer buys from; replaces the design of 0062.
+- [0062 — iPhone app store layout](decisions/0062-iphone-app-store-layout.md) — The app laid out as a familiar shop; design rejected on 28 December and replaced by 0063.
 - [0061 — Native iPhone app](decisions/0061-native-iphone-app.md) — SwiftUI app on its own branch; Shopify stays the only product source and checkout; nothing goes to Apple before the owner approves the version.
 - [0060 — Free verification for Fastlo](decisions/0060-free-address-proof.md) — Onwan evidence can qualify new orders with no paid upgrade. Direct SPL stays the default without this policy.
 - [0059 — SPL prefill and Fastlo dispatch](decisions/0059-spl-prefill-and-dispatch.md) — final destination checks installed, storefront disabled pending verified SPL access and signed route.
