@@ -8,6 +8,14 @@ final class ShoppingTests: XCTestCase {
     private let patience: TimeInterval = 120
 
     func testEngraveAndFillTheCart() throws {
+        for trial in ["none", "again", "window"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-clock", trial]
+            app.launch()
+            XCTAssertTrue(app.buttons["tab-cart"].waitForExistence(timeout: patience))
+            sleep(6)
+            keep("00-clock-\(trial)")
+        }
         let app = launch()
         let order = app.buttons["burner-beige"]
         XCTAssertTrue(order.waitForExistence(timeout: patience))

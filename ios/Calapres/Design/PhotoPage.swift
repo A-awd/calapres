@@ -41,7 +41,7 @@ struct PhotoPage<Picture: View, Words: View, Bar: View>: View {
         .background(Palette.page)
         .onChange(of: isDark && !isGone, initial: true) { _, isWhite in router.setWhiteClock(isWhite, at: place) }
         .onAppear { router.setWhiteClock(isDark && !isGone, at: place) }
-        .onDisappear { router.setWhiteClock(false, at: place) }
+        // Not taken back when the page goes: at launch the phone reports an early copy of a page as gone after the real one has come.
     }
 }
 

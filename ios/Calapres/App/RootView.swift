@@ -36,10 +36,14 @@ struct RootView: View {
                 hasOpened = true
             }
             clock = router.clock
+            #if DEBUG
+            await ClockTrial.run(router.clock) { clock = $0 }
+            #endif
         }
         .preferredColorScheme(clock)
         #if DEBUG
         .modifier(OpenedForAPicture())
+        .overlay { ClockTrial.Readout(told: clock) }
         #endif
     }
 

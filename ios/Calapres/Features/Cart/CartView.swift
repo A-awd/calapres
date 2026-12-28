@@ -32,6 +32,7 @@ struct CartView: View {
                     }
                 }
                 .pageHeader("السلة") { Text(Count.pieces(store.count)).type(.body, Palette.quiet).fixedSize() }
+                .onAppear { router.setWhiteClock(false, at: .tab(.cart)) }
             } else {
                 PhotoPage(place: .tab(.cart), ground: Color(hex: 0x2A2A2B)) { min($0.width * 470 / 402, $0.height * 0.56) } picture: {
                     ShotPicture(.emptyCart)
