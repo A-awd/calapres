@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#DFD4C3">
+<meta name="theme-color" content="#E8ECEA">
 {%- assign brand_label = settings.brand_name | default: shop.name -%}
 <title>
-  {%- if template == 'index' -%}{{ brand_label }} — مباخر فاخرة
+  {%- if template == 'index' -%}{{ page_title | default: brand_label }}
   {%- elsif page_title == blank -%}{{ brand_label }}
   {%- elsif page_title contains brand_label -%}{{ page_title }}
   {%- else -%}{{ page_title }} — {{ brand_label }}{%- endif -%}
@@ -46,17 +46,24 @@
 <meta name="twitter:card" content="summary_large_image">
 {%- endif -%}
 {% render 'seo-json-ld' %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700&display=swap" rel="stylesheet">
+{% render 'cl-fonts' %}
 {{ 'calabriz.css' | asset_url | stylesheet_tag }}
+{{ 'cl.css' | asset_url | stylesheet_tag }}
 {{ content_for_header }}
 <!-- Calapres theme version: latin-digits-20260901 -->
 </head>
-<body>
+<body class="cl cl--{{ request.page_type | handleize }}">
 
-{% section 'header' %}
+{% section 'cl-header' %}
 
+{%- liquid
+  assign cl_own_pane = false
+  case request.page_type
+    when 'index', 'collection', 'product', 'search'
+      assign cl_own_pane = true
+  endcase
+-%}
+{%- unless cl_own_pane -%}{% render 'cl-pane' %}{%- endunless -%}
 {{ content_for_layout }}
 
 {% section 'footer' %}
@@ -65,5 +72,6 @@
 
 <script src="{{ 'calabriz.js' | asset_url | append: '&calapres_js=latin-digits-20260901' }}" defer></script>
 <script src="{{ 'calabriz-cart.js' | asset_url | append: '&calapres_js=latin-digits-20260901' }}" defer></script>
+<script src="{{ 'cl.js' | asset_url }}" defer></script>
 </body>
 </html>

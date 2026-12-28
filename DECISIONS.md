@@ -285,6 +285,8 @@ canary. No provider, funding or architecture decision changed during the documen
   building/empty structured postcode. Both unpaid fixtures cancelled/restocked without notification.
   Production activation, full automatic acceptance and a paid label remain unapproved/unproved.
 
+- [0064](decisions/0064-list-storefront.md) — list layout for the storefront, built as an unpublished theme (2026-12-28).
+
 ## Superseded decisions
 
 - [0005 — Agentic discovery cannot bypass catalog governance](decisions/0005-agentic-catalog-governance.md)

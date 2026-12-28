@@ -1,0 +1,14 @@
+{%- comment -%} El Messiri, IBM Plex Sans Arabic and Bodoni Moda (SIL OFL 1.1, see assets/cl-fonts-license.txt), served by the store. {%- endcomment -%}
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ 'cl-messiri-arabic-500.woff2' | asset_url }}">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ 'cl-plex-arabic-400.woff2' | asset_url }}">
+<style>
+{%- assign weights = '400,500,600' | split: ',' -%}
+{%- for w in weights %}
+{%- assign ar = 'cl-plex-arabic-' | append: w | append: '.woff2' -%}{%- assign la = 'cl-plex-latin-' | append: w | append: '.woff2' %}
+@font-face{font-family:"CL Plex";font-weight:{{ w }};font-display:swap;src:url("{{ ar | asset_url }}") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"CL Plex";font-weight:{{ w }};font-display:swap;src:url("{{ la | asset_url }}") format("woff2");unicode-range:U+0000-024F,U+2000-22FF}
+{%- endfor %}
+@font-face{font-family:"CL Messiri";font-weight:500;font-display:swap;src:url("{{ 'cl-messiri-arabic-500.woff2' | asset_url }}") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"CL Messiri";font-weight:500;font-display:swap;src:url("{{ 'cl-messiri-latin-500.woff2' | asset_url }}") format("woff2");unicode-range:U+0000-024F,U+2000-22FF}
+@font-face{font-family:"CL Bodoni";font-weight:400;font-display:swap;src:url("{{ 'cl-bodoni-latin-400.woff2' | asset_url }}") format("woff2")}
+</style>

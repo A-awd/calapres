@@ -1,0 +1,99 @@
+{%- comment -%}
+  The store as one list of names and prices; the picture beside it follows the selected name.
+  Home and /collections/all show every group. A collection shows its own products only.
+  ?saved=1 (favourites) and ?brand=… (one house) are applied by cl.js on /collections/perfumes.
+{%- endcomment -%}
+{%- liquid
+  assign perfumes = collections['perfumes']
+  assign burners = collections['oud-bakhour']
+  assign whole = false
+  if request.page_type == 'index' or collection.handle == 'all'
+    assign whole = true
+  endif
+  assign start = section.settings.start_product | default: 'dior-gris-dior'
+  if whole
+    assign lead = all_products[start]
+  else
+    assign lead = collection.products.first
+    for item in collection.products
+      if item.handle == start
+        assign lead = item
+      endif
+    endfor
+  endif
+-%}
+<div class="cl-pane" data-cl-pane>
+  {%- if whole -%}
+    {%- for item in perfumes.products -%}
+      {%- assign first = false -%}{%- if item.handle == lead.handle -%}{%- assign first = true -%}{%- endif -%}
+      {% render 'cl-shot', item: item, first: first %}
+    {%- endfor -%}
+    {%- for item in burners.products -%}{% render 'cl-shot', item: item, first: false %}{%- endfor -%}
+  {%- else -%}
+    {%- for item in collection.products -%}
+      {%- assign first = false -%}{%- if item.handle == lead.handle -%}{%- assign first = true -%}{%- endif -%}
+      {% render 'cl-shot', item: item, first: first %}
+    {%- endfor -%}
+  {%- endif -%}
+  <span class="cl-pane__tag" data-cl-example hidden>مثال من أعمالنا</span>
+  <a class="cl-pane__more" data-cl-more href="{{ lead.url }}">التفاصيل {% render 'cl-icon', name: 'go' %}</a>
+</div>
+
+<main class="cl-main" data-cl-list data-start="{{ lead.handle | escape }}">
+  <h1 class="{% if whole %}cl-sr{% else %}cl-title{% endif %}" data-cl-title>
+    {%- if whole -%}كالابريز: العطور والمباخر
+    {%- elsif collection.handle == 'perfumes' -%}العطور
+    {%- elsif collection.handle == 'oud-bakhour' -%}المباخر
+    {%- elsif collection.handle == 'hair-body-mists' -%}للشعر
+    {%- else -%}{{ collection.title | escape }}{%- endif -%}
+  </h1>
+  <nav class="cl-tabs{% unless whole %} cl-tabs--always{% endunless %}" aria-label="أقسام المتجر"{% if whole %} data-cl-tabs{% endif %}>
+    {%- unless whole -%}<a href="{{ routes.root_url }}">الكل</a>{%- endunless -%}
+    <a href="{{ perfumes.url | default: '/collections/perfumes' }}" data-tab="perfumes"{% if whole or collection.handle == 'perfumes' %} aria-current="true"{% endif %}>العطور</a>
+    <a href="{{ burners.url | default: '/collections/oud-bakhour' }}" data-tab="burners"{% if collection.handle == 'oud-bakhour' %} aria-current="true"{% endif %}>المباخر</a>
+    <a href="{{ collections['hair-body-mists'].url | default: '/collections/hair-body-mists' }}" data-tab="hair"{% if collection.handle == 'hair-body-mists' %} aria-current="true"{% endif %}>للشعر</a>
+  </nav>
+
+  {%- if whole -%}
+    {%- assign n = perfumes.products.size -%}
+    <section class="cl-group" data-cl-group="perfumes">
+      <h2 class="cl-group__head"><span>العطور</span><small>{{ n }} {% if n > 10 %}عطرًا{% else %}عطور{% endif %}</small></h2>
+      <ul class="cl-rows">
+        {%- for item in perfumes.products -%}
+          {%- assign group = 'perfumes' -%}{%- if item.type == 'عطور الشعر' -%}{%- assign group = 'hair' -%}{%- endif -%}
+          {% render 'cl-row', item: item, group: group %}
+        {%- endfor -%}
+      </ul>
+    </section>
+    <section class="cl-group" data-cl-group="burners">
+      <h2 class="cl-group__head"><span>المباخر</span><small>بثلاثة ألوان، والحفر حسب طلبك</small></h2>
+      <ul class="cl-rows">
+        {%- for item in burners.products -%}{% render 'cl-row', item: item, group: 'burners' %}{%- endfor -%}
+      </ul>
+    </section>
+  {%- else -%}
+    <section class="cl-group">
+      <ul class="cl-rows">
+        {%- for item in collection.products -%}
+          {% render 'cl-row', item: item, group: collection.handle %}
+        {%- else -%}
+          <li class="cl-empty">لا توجد منتجات في هذا القسم الآن.</li>
+        {%- endfor -%}
+      </ul>
+    </section>
+  {%- endif -%}
+  <div class="cl-empty" data-cl-none hidden>
+    <p>لا توجد عطور محفوظة.</p>
+    <p class="cl-quiet">افتح أي عطر والمس القلب لحفظه هنا.</p>
+    <a class="cl-line" href="{{ routes.root_url }}">عرض كل المتجر</a>
+  </div>
+  <button type="button" class="cl-buy cl-buy--bar" data-cl-buy hidden><span data-cl-buy-name></span><span data-cl-buy-price></span></button>
+</main>
+{% schema %}
+{
+  "name": "قائمة المتجر",
+  "settings": [
+    { "type": "text", "id": "start_product", "label": "العطر الظاهر أولًا (رابطه المختصر)", "default": "dior-gris-dior" }
+  ]
+}
+{% endschema %}

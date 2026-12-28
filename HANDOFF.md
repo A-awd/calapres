@@ -1,3 +1,16 @@
+## 2026-12-28 — List layout for the website, unpublished
+
+The owner chose the list look and then the website first. [Decision 0064](decisions/0064-list-storefront.md).
+Branch claude/site-list only; main and the live theme are unchanged. Built on this
+repository's theme source, which is older than live theme 170430726400. The new files
+use the cl- prefix. Header, home, collection, product, search, footer and cart are
+restyled; the cart, personalization, gift card and photo scripts are reused unchanged.
+Checked in Chrome with real product data and a simulated cart at 360, 393, 768, 1024,
+1440 and 1920 pixels. Not yet checked in Shopify itself: checkout, payment icons,
+Klaviyo, customer pages and Safari. Next: upload the ZIP as an unpublished theme, test
+its preview, then ask for a separate publication approval. Before publishing, compare
+with the live theme's own newer changes (cart script, product metadata, home film).
+
 ## 2026-12-18 — Onwan Free policy installed for new Fastlo orders
 
 The owner approved only the existing free verification path, superseding the prior

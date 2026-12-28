@@ -1,0 +1,29 @@
+{%- comment -%} Short Arabic name used in the list: the house is shown beside it, so it is not repeated. {%- endcomment -%}
+{%- liquid
+  assign cl_name = item.title | split: '—' | first | strip
+  case item.vendor
+    when 'Chanel'
+      assign cl_name = cl_name | remove_first: 'شانيل '
+    when 'Dior'
+      assign cl_name = cl_name | remove_first: 'ديور ' | replace: 'غري ديور', 'جريس ديور'
+    when 'Atelier des Ors'
+      assign cl_name = cl_name | remove_first: 'أتيليه دي أور '
+    when 'Parfums de Marly'
+      assign cl_name = cl_name | remove_first: 'بارفان دو مارلي '
+    when 'Yves Saint Laurent'
+      assign cl_name = cl_name | remove_first: 'إيف سان لوران '
+    when "Penhaligon's"
+      assign cl_name = cl_name | remove_first: 'بنهاليغونز '
+    when 'Caron'
+      assign cl_name = cl_name | remove_first: 'كارون '
+    else
+      if item.title contains 'مبخرة' and item.title contains 'الأبيض'
+        assign cl_name = 'مبخرة بيضاء'
+      elsif item.title contains 'مبخرة' and item.title contains 'البيج'
+        assign cl_name = 'مبخرة بيج'
+      elsif item.title contains 'مبخرة' and item.title contains 'الرمادي'
+        assign cl_name = 'مبخرة رمادية'
+      endif
+  endcase
+  echo cl_name | escape
+-%}

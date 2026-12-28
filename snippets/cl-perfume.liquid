@@ -1,0 +1,148 @@
+{%- comment -%} Perfume page of the list layout. Sale rules come from calapres-fragrance-state, as in maison-detail. {%- endcomment -%}
+{%- liquid
+  assign perfumes = collections['perfumes']
+  assign current = product.selected_or_first_available_variant
+-%}
+{%- unless product.selected_variant -%}
+  {%- for bottle in product.variants -%}
+    {%- capture candidate -%}{% render 'calapres-fragrance-state', product: product, bottle: bottle %}{%- endcapture -%}
+    {%- assign candidate = candidate | strip -%}
+    {%- if candidate == 'sell' -%}{%- assign current = bottle -%}{%- break -%}{%- endif -%}
+  {%- endfor -%}
+{%- endunless -%}
+{%- capture state -%}{% render 'calapres-fragrance-state', product: product, bottle: current %}{%- endcapture -%}
+{%- capture name -%}{% render 'cl-name', item: product %}{%- endcapture -%}
+{%- capture notes -%}{% render 'cl-notes', item: product %}{%- endcapture -%}
+{%- liquid
+  assign state = state | strip
+  assign notes = notes | strip
+  assign note_list = notes | split: '،'
+  assign photo = current.image | default: product.featured_image
+  unless photo
+    case product.handle
+      when 'penhaligons-halfeti'
+        assign photo = images['calapres-studio-halfeti-261217.webp']
+      when 'penhaligons-halfeti-leather'
+        assign photo = images['calapres-studio-halfeti-leather-261217.webp']
+      when 'penhaligons-empressa'
+        assign photo = images['calapres-studio-empressa-261217.webp']
+    endcase
+  endunless
+  assign description = product.description | strip_newlines
+  assign known = false
+  if description contains '<p dir="ltr"><strong>' and description contains 'أبرز النفحات</strong>'
+    assign known = true
+    assign story = description | split: '<p dir="ltr">' | first | strip_html | strip
+  endif
+  assign prev = nil
+  assign next = nil
+  assign found = false
+  for item in perfumes.products
+    if found
+      assign next = item
+      break
+    endif
+    if item.id == product.id
+      assign found = true
+    else
+      assign prev = item
+    endif
+  endfor
+  unless found
+    assign prev = nil
+  endunless
+-%}
+<div class="cl-pane cl-pane--page">
+  {% render 'cl-shot', item: product, first: true %}
+  {%- if photo -%}<button type="button" class="cl-pane__zoom" data-zoom-open data-zoom-start="{{ photo.id }}" aria-haspopup="dialog" aria-label="عرض صورة {{ name }} مكبّرة"></button>{%- endif -%}
+  <button type="button" class="cl-heart" data-save-perfume="{{ product.handle | escape }}" aria-pressed="false" aria-label="حفظ {{ name }} في المفضلة">{% render 'cl-icon', name: 'heart' %}</button>
+</div>
+<main class="cl-main cl-pad cl-product">
+  <a class="cl-back" href="{{ routes.root_url }}">{% render 'cl-icon', name: 'back' %}كل المتجر</a>
+  <p class="cl-house" lang="en" dir="ltr">{{ product.vendor | escape }}</p>
+  <div class="cl-lead">
+    <h1 class="cl-title">{{ name }}</h1>
+    {%- if state == 'sell' or state == 'display' -%}
+    <p class="cl-price">
+      {%- if current.compare_at_price > current.price %}<s>{% render 'calapres-price', cents: current.compare_at_price %}</s>{% endif -%}
+      <b>{% render 'calapres-price', cents: current.price %}</b>
+    </p>
+    {%- else -%}<p class="cl-price cl-quiet">السعر غير متاح</p>{%- endif -%}
+  </div>
+  {%- if known -%}<p class="cl-story">{{ story | escape_once }}</p>{%- elsif description != blank -%}<div class="cl-story rte">{{ product.description }}</div>{%- endif -%}
+
+  {%- if notes != blank -%}
+  {%- liquid
+    assign tiles = ''
+    for n in note_list
+      assign pic = ''
+      if n contains 'ورد'
+        assign pic = 'rose'
+      elsif n contains 'بنفسج'
+        assign pic = 'violet'
+      elsif n contains 'طحلب'
+        assign pic = 'oakmoss'
+      elsif n contains 'فانيليا'
+        assign pic = 'vanilla'
+      elsif n contains 'الهيل'
+        assign pic = 'cardamom'
+      elsif n contains 'القرفة'
+        assign pic = 'cinnamon'
+      elsif n contains 'التمر'
+        assign pic = 'date'
+      elsif n contains 'البرقوق'
+        assign pic = 'plum'
+      endif
+      if pic != ''
+        assign clean = n | strip
+        assign tiles = tiles | append: pic | append: '~' | append: clean | append: '|'
+      endif
+    endfor
+    assign tile_list = tiles | split: '|'
+  -%}
+  <section class="cl-notes" aria-label="أبرز النفحات">
+    {%- if tile_list.size >= 3 -%}
+    <ul class="cl-tiles" aria-hidden="true">
+      {%- for t in tile_list limit: 3 -%}
+      {%- assign bits = t | split: '~' -%}
+      {%- assign file = 'cl-note-' | append: bits[0] | append: '.jpg' -%}
+      <li><img src="{{ file | asset_url }}" alt="" loading="lazy" width="394" height="414"></li>
+      {%- endfor -%}
+    </ul>
+    {%- endif -%}
+    <h2>أبرز النفحات</h2>
+    <p>{{ notes | escape_once }}</p>
+  </section>
+  {%- endif -%}
+
+  <div class="cl-field">
+    <span>الحجم</span>
+    <div class="cl-opts">
+      {%- for bottle in product.variants -%}
+        {%- assign prefix = bottle.sku | slice: 0, 7 -%}
+        {%- if prefix != 'CAL-FR-' -%}{%- continue -%}{%- endif -%}
+        {%- if product.variants.size == 1 -%}<bdi>{{ bottle.title | escape }}</bdi>
+        {%- else -%}<a href="{{ bottle.url | escape }}"{% if bottle.id == current.id %} aria-current="true"{% endif %}><bdi>{{ bottle.title | escape }}</bdi></a>{%- endif -%}
+      {%- endfor -%}
+    </div>
+  </div>
+
+  {%- if state == 'sell' and current.available -%}
+  {% form 'product', product, id: 'maisonBottleForm', data-product-form: 'fragrance', class: 'cl-form' %}
+    <input type="hidden" name="id" value="{{ current.id }}">
+    <button class="cl-buy" type="submit">أضف إلى السلة</button>
+    <p class="cl-status" role="status" data-product-status></p>
+  {% endform %}
+  {%- else -%}
+  <p class="cl-stock">غير متوفر حاليًا</p>
+  {%- endif -%}
+  <p class="cl-facts"><b>الشحن مجاني داخل السعودية</b><span>استرجاع خلال 7 أيام إذا لم يُستخدم</span></p>
+
+  {%- if prev or next -%}
+  <nav class="cl-near" aria-label="عطور أخرى">
+    {%- if prev -%}<a href="{{ prev.url }}"><small>السابق</small>{% render 'cl-name', item: prev %}</a>{%- else -%}<span></span>{%- endif -%}
+    {%- if next -%}<a href="{{ next.url }}"><small>التالي</small>{% render 'cl-name', item: next %}</a>{%- endif -%}
+  </nav>
+  {%- endif -%}
+</main>
+{%- if photo -%}{% render 'cl-zoom', product: product, photo: photo %}{%- endif -%}

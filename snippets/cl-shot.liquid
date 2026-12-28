@@ -1,0 +1,45 @@
+{%- comment -%}
+  Picture of one product for the picture pane.
+  kind: scene (fills the pane) · burner (campaign photo, fills the pane, marked as an example) · bottle (store photo on the green ground).
+  Accepts: item, first (loads immediately, otherwise cl.js loads it on demand), tag alt.
+{%- endcomment -%}
+{%- liquid
+  assign cl_handle = item.handle | url_decode
+  assign cl_kind = 'bottle'
+  assign cl_src = ''
+  case cl_handle
+    when 'dior-gris-dior'
+      assign cl_kind = 'scene'
+      assign cl_src = 'cl-scene-gris-dior.jpg' | asset_url
+    when 'atelier-des-ors-lune-feline'
+      assign cl_kind = 'scene'
+      assign cl_src = 'cl-scene-lune-feline.jpg' | asset_url
+    when 'مبخرة-كالابريز-الفاخرة-الأبيض'
+      assign cl_kind = 'burner'
+      assign cl_src = 'cl-burner-white.jpg' | asset_url
+    when 'مبخرة-كالابريز-الفاخرة-البيج'
+      assign cl_kind = 'burner'
+      assign cl_src = 'cl-burner-beige.jpg' | asset_url
+    when 'مبخرة-كالابريز-الفاخرة-الرمادي'
+      assign cl_kind = 'burner'
+      assign cl_src = 'cl-burner-gray.jpg' | asset_url
+    else
+      assign cl_photo = item.featured_image
+      unless cl_photo
+        case cl_handle
+          when 'penhaligons-halfeti'
+            assign cl_photo = images['calapres-studio-halfeti-261217.webp']
+          when 'penhaligons-halfeti-leather'
+            assign cl_photo = images['calapres-studio-halfeti-leather-261217.webp']
+          when 'penhaligons-empressa'
+            assign cl_photo = images['calapres-studio-empressa-261217.webp']
+        endcase
+      endunless
+      if cl_photo
+        assign cl_src = cl_photo | image_url: width: 1200
+      endif
+  endcase
+-%}
+{%- if cl_src != blank -%}
+<img class="cl-shot cl-shot--{{ cl_kind }}{% if first %} is-on{% endif %}" data-cl-shot="{{ item.handle | escape }}" {% if first %}src="{{ cl_src | escape }}" fetchpriority="high"{% else %}data-src="{{ cl_src | escape }}"{% endif %} alt="{% render 'cl-name', item: item %}" decoding="async">
+{%- endif -%}

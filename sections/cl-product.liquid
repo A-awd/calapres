@@ -1,0 +1,236 @@
+{%- comment -%}
+  Product page of the list layout.
+  Perfumes use snippets/cl-perfume. Burners keep the personalization form of
+  main-product-personalize (decisions 0049 and 0050): same fields, same names, same scripts;
+  only the layout around it is new. Any other product gets the same page without personalization.
+{%- endcomment -%}
+{%- capture is_perfume -%}{% render 'calapres-fragrance-match', item_product: product, item_variant: product.selected_or_first_available_variant %}{%- endcapture -%}
+{%- assign is_perfume = is_perfume | strip -%}
+{%- if is_perfume == 'yes' -%}
+{% render 'cl-perfume', product: product %}
+{%- else -%}
+{%- liquid
+  assign cp_plain = nil
+  assign cp_custom = nil
+  for candidate in product.variants
+    if candidate.sku contains '-DESIGN' or candidate.title == 'تصميم مرفق (+10 ر.س)' or candidate.title == 'مع تخصيص'
+      if cp_custom == nil
+        assign cp_custom = candidate
+      endif
+    elsif cp_plain == nil
+      assign cp_plain = candidate
+    endif
+  endfor
+  if cp_plain == nil
+    assign cp_plain = product.selected_or_first_available_variant
+  endif
+  assign mp_price = cp_plain.price
+  assign mp_compare = cp_plain.compare_at_price
+  assign mp_save = 0
+  if mp_compare > mp_price
+    assign mp_save = mp_compare | minus: mp_price
+  endif
+  assign mp_image = cp_plain.image | default: product.featured_image
+-%}
+{%- assign burners = collections['oud-bakhour'] -%}
+{%- assign cl_burner = false -%}
+{%- if product.title contains 'مبخرة كالابريز' -%}{%- assign cl_burner = true -%}{%- endif -%}
+<div class="cl-pane cl-pane--page">
+  {% render 'cl-shot', item: product, first: true %}
+  {%- if cl_burner -%}<span class="cl-pane__tag">مثال من أعمالنا</span>{%- endif -%}
+  {%- if mp_image -%}
+  <button type="button" class="cl-pane__own" data-zoom-open data-zoom-start="{{ mp_image.id }}" aria-haspopup="dialog">
+    <img id="pdImg" src="{{ mp_image | image_url: width: 240, height: 240, crop: 'center' }}" alt="" width="120" height="120"><span>صورة المنتج</span>
+  </button>
+  {%- endif -%}
+</div>
+<main class="cl-main cl-pad cl-product cl-product--burner">
+  <a class="cl-back" href="{{ routes.root_url }}">{% render 'cl-icon', name: 'back' %}كل المتجر</a>
+  <div class="cl-lead">
+    <h1 class="cl-title" id="pdTitle">{% if cl_burner %}مبخرة كالابريز<span class="cl-sr"> {{ product.title | split: '—' | last | strip }}</span>{% else %}{{ product.title | escape }}{% endif %}</h1>
+    <p class="cl-price"><s data-product-compare{% unless mp_save > 0 %} hidden{% endunless %}>{% render 'calapres-price', cents: mp_compare %}</s><b data-product-price>{% render 'calapres-price', cents: mp_price %}</b></p>
+  </div>
+  {%- if cl_burner and burners.products.size > 1 -%}
+  <div class="cl-field"><span>اللون</span>
+    <div class="cl-opts">
+      {%- for item in burners.products -%}
+      {%- assign colour = item.title | split: '—' | last | strip | remove_first: 'ال' -%}
+      <a href="{{ item.url }}"{% if item.id == product.id %} aria-current="true"{% endif %}>{{ colour | escape }}</a>
+      {%- endfor -%}
+    </div>
+  </div>
+  {%- endif -%}
+      {% form 'product', product, id: 'pdForm', data-product-form: 'true', enctype: 'multipart/form-data' %}
+        <input type="hidden" name="id" value="{{ cp_plain.id }}" data-cp-variant
+          data-plain="{{ cp_plain.id }}" data-plain-price="{{ cp_plain.price }}" data-plain-compare="{{ cp_plain.compare_at_price | default: 0 }}" data-plain-available="{{ cp_plain.available }}"
+          {%- if cp_custom %} data-custom="{{ cp_custom.id }}" data-custom-price="{{ cp_custom.price }}" data-custom-compare="{{ cp_custom.compare_at_price | default: 0 }}" data-custom-available="{{ cp_custom.available }}"{% endif %}>
+        {%- if cp_custom -%}
+        <div class="cp" data-cp>
+          {%- comment -%}
+            «بدون» is selected by default (decision 0050); the order follows the approved list drawing.
+            The radios are not form fields (form="cp-no-submit"); only the open method's fieldset is submitted.
+          {%- endcomment -%}
+          <div class="cl-field"><span>الحفر</span>
+          <div class="cp-seg cl-opts" role="radiogroup" aria-label="طريقة الحفر">
+            <label class="cp-seg__opt"><input type="radio" name="cp-choice" value="text" form="cp-no-submit" data-cp-choice><span class="cp-seg__t">اسم</span></label>
+            <label class="cp-seg__opt"><input type="radio" name="cp-choice" value="phrase" form="cp-no-submit" data-cp-choice><span class="cp-seg__t">عبارة</span></label>
+            <label class="cp-seg__opt"><input type="radio" name="cp-choice" value="upload" form="cp-no-submit" data-cp-choice><span class="cp-seg__t">صورة</span></label>
+            <label class="cp-seg__opt is-on"><input type="radio" name="cp-choice" value="none" form="cp-no-submit" checked data-cp-choice><span class="cp-seg__t">بدون</span></label>
+          </div></div>
+
+          <fieldset class="cp-panel" data-cp-panel="upload" hidden disabled>
+            <legend class="cp-sr">صورة</legend>
+            <input type="hidden" name="properties[طريقة التخصيص]" value="تصميم مرفق">
+            <p class="cp-lead">أرفق تصميمي أو الثيم الخاص بي</p>
+            <p class="cp-help">(نقبل جميع التصاميم والثيمات) · الصورة المرجعية تعطي أقرب نتيجة لما تريده.</p>
+            <label class="cp-file"><input type="file" name="properties[تصميم الحفر]" accept="image/jpeg,image/png" required data-cp-file><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span>اختر صورة من جهازك</span></label>
+            <small class="cp-note">JPG أو PNG، حتى 5 ميجابايت</small>
+            <div class="cp-thumb" data-cp-thumb hidden><img data-cp-thumb-img alt="التصميم المرفق" width="96" height="96"><span data-cp-thumb-name data-preserve-digits></span><button type="button" class="cp-remove" data-cp-remove>إزالة</button></div>
+            <input type="hidden" name="properties[اسم ملف التصميم]" data-cp-file-name>
+          </fieldset>
+
+          <fieldset class="cp-panel" data-cp-panel="text" hidden disabled>
+            <legend class="cp-sr">نص</legend>
+            <input type="hidden" name="properties[طريقة التخصيص]" value="نص مكتوب">
+            {%- comment -%} Sent exactly as typed: no normalisation, trimming or autocorrect. dir="rtl" keeps empty placeholders on the right. {%- endcomment -%}
+            <label class="cp-label" for="cpText">النص المطلوب حفره <span>· اسم، حرف، رمز أو تاريخ</span></label>
+            <input class="cp-text" id="cpText" type="text" name="properties[نص الحفر]" maxlength="40" required dir="rtl" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="اكتبه كما تريده بالضبط" data-cp-text>
+            <p class="cl-count cl-quiet" data-cl-count hidden></p>
+            <p class="cp-help">يرسم مصممنا شكل الاسم بعد الطلب. تصلك خلال 14 يومًا من تأكيد الحجز.</p>
+            <label class="cp-label" for="cpDesc">اشرح لنا الشكل المطلوب <span>(اختياري)</span></label>
+            <textarea class="cp-text" id="cpDesc" name="properties[الشكل المطلوب]" rows="3" maxlength="300" dir="rtl" placeholder="مثال: اسمان معًا، تاريخ مناسبة، أو طريقة ترتيب النص" data-cp-desc></textarea>
+            <input type="hidden" name="properties[_مراجعة قبل الحفر]" data-cp-flag>
+          </fieldset>
+
+          <fieldset class="cp-panel" data-cp-panel="phrase" hidden disabled>
+            <legend class="cp-sr">عبارة</legend>
+            <input type="hidden" name="properties[طريقة التخصيص]" value="عبارة مناسبة">
+            <input type="hidden" name="properties[المناسبة]" data-cp-occasion>
+            {%- liquid
+              # Categories appear in the order of their first phrase; phrases keep their block order.
+              assign cp_cats = ''
+              for block in section.blocks
+                if block.type == 'phrase' and block.settings.text != blank and block.settings.category != blank
+                  assign cp_key = '|' | append: block.settings.category | append: '|'
+                  unless cp_cats contains cp_key
+                    assign cp_cats = cp_cats | append: cp_key
+                  endunless
+                endif
+              endfor
+              assign cp_cat_list = cp_cats | split: '|'
+            -%}
+            <div class="cp-groups" role="radiogroup" aria-label="العبارة">
+              {%- for cp_cat in cp_cat_list -%}
+                {%- if cp_cat == blank -%}{%- continue -%}{%- endif -%}
+              <div class="cp-group" role="group" aria-label="{{ cp_cat | escape }}">
+                <p class="cp-group-t">{{ cp_cat | escape }}</p>
+                <div class="cp-phrases">
+                  {%- for block in section.blocks -%}
+                    {%- if block.type != 'phrase' or block.settings.text == blank or block.settings.category != cp_cat -%}{%- continue -%}{%- endif -%}
+                  <label class="cp-chip" {{ block.shopify_attributes }}><input type="radio" name="properties[نص الحفر]" value="{{ block.settings.text | escape }}" required data-cp-phrase data-category="{{ cp_cat | escape }}"><span>{{ block.settings.text | escape }}</span></label>
+                  {%- endfor -%}
+                </div>
+              </div>
+              {%- endfor -%}
+              {%- capture cp_loose -%}
+                {%- for block in section.blocks -%}
+                  {%- if block.type != 'phrase' or block.settings.text == blank or block.settings.category != blank -%}{%- continue -%}{%- endif -%}
+                  <label class="cp-chip" {{ block.shopify_attributes }}><input type="radio" name="properties[نص الحفر]" value="{{ block.settings.text | escape }}" required data-cp-phrase data-category=""><span>{{ block.settings.text | escape }}</span></label>
+                {%- endfor -%}
+              {%- endcapture -%}
+              {%- if cp_loose != blank -%}
+              <div class="cp-phrases">{{ cp_loose }}</div>
+              {%- endif -%}
+            </div>
+          </fieldset>
+
+          {%- comment -%} The optional greeting card sits after the methods, so the confirmation stays last. {%- endcomment -%}
+          {%- if section.settings.gift_card_product != blank -%}
+          {%- render 'calapres-gift-card', card_product: section.settings.gift_card_product, product: product -%}
+          {%- endif -%}
+
+          {%- comment -%}
+            One required confirmation, unchecked, directly before Add to Cart. Its wording follows the
+            chosen path (theme-editor settings, pending the final reviewed text). The order stores the
+            exact sentence shown. It confirms the customer's own inputs; it is not a waiver of rights.
+          {%- endcomment -%}
+          <fieldset class="cp-panel cp-consent" data-cp-consent hidden disabled
+            data-ack-upload="{{ section.settings.ack_upload | default: 'أؤكد أن الصورة التي أرفقتها هي المرجع المطلوب لحفر طلبي، وأن لي حق استخدامها.' | escape }}"
+            data-ack-text="{{ section.settings.ack_text | default: 'أؤكد صحة النص والوصف اللذين أدخلتهما، وأفهم أن كالابريز تختار التكوين الفني المناسب للحفر.' | escape }}"
+            data-ack-phrase="{{ section.settings.ack_phrase | default: 'أؤكد أن العبارة التي اخترتها هي المطلوبة للحفر كما هي.' | escape }}">
+            <legend class="cp-sr">الإقرار</legend>
+            <label class="cp-check"><input type="checkbox" name="properties[الإقرار]" value="" required data-cp-ack><span data-cp-ack-text></span></label>
+          </fieldset>
+        </div>
+        {%- elsif section.settings.gift_card_product != blank -%}
+        {%- render 'calapres-gift-card', card_product: section.settings.gift_card_product, product: product -%}
+        {%- endif -%}
+        <button class="cl-buy" id="pdAdd" type="submit"{% unless cp_plain.available %} disabled{% endunless %}>
+          {%- if cp_plain.available -%}
+          أضِف إلى السلّة — {% render 'calapres-price', cents: mp_price %}
+          {%- else -%}
+          غير متوفر حاليًا
+          {%- endif -%}
+        </button>
+        <p class="pd-design-status" data-product-status role="status" aria-live="polite"></p>
+      {% endform %}
+      <p class="cl-facts"><b>الشحن مجاني داخل السعودية</b>{% if cl_burner %}<span>ما حُفر لك لا يُسترجع، إلا إذا وصل وفيه عيب</span>{% endif %}</p>
+      {%- liquid
+        assign cp_qa = 0
+        for block in section.blocks
+          if block.type == 'qa'
+            assign cp_qa = cp_qa | plus: 1
+          endif
+        endfor
+      -%}
+      {%- if cp_qa > 0 -%}
+      <div class="acc" id="acc">
+        {%- for block in section.blocks -%}
+        {%- if block.type != 'qa' -%}{%- continue -%}{%- endif -%}
+        <div class="acc-item" {{ block.shopify_attributes }}>
+          <button class="acc-q" aria-expanded="false">{{ block.settings.question }} <span class="ic">+</span></button>
+          <div class="acc-a"><p>{{ block.settings.answer }}</p></div>
+        </div>
+        {%- endfor -%}
+      </div>
+      {%- endif -%}
+</main>
+{%- if mp_image -%}{% render 'cl-zoom', product: product, photo: mp_image %}{%- endif -%}
+<script src="{{ 'calapres-personalize.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "صفحة المنتج — القائمة",
+  "settings": [
+    { "type": "text", "id": "line1", "label": "السطر الأول", "default": "مبخر أنيق" },
+    { "type": "text", "id": "line2", "label": "السطر الثاني", "default": "حفر الاسم أو الشعار" },
+    { "type": "header", "content": "الإقرار قبل زر الإضافة" },
+    { "type": "paragraph", "content": "إقرار واحد إلزامي وغير محدد مسبقًا، يتغير نصه حسب طريقة التخصيص ويُحفظ كما هو مع الطلب. يؤكد صحة مدخلات العميل فقط، ولا يُكتب كتنازل عن حقوقه في العيوب أو عدم المطابقة." },
+    { "type": "textarea", "id": "ack_upload", "label": "عند إرفاق تصميم", "default": "أؤكد أن الصورة التي أرفقتها هي المرجع المطلوب لحفر طلبي، وأن لي حق استخدامها." },
+    { "type": "textarea", "id": "ack_text", "label": "عند كتابة نص", "default": "أؤكد صحة النص والوصف اللذين أدخلتهما، وأفهم أن كالابريز تختار التكوين الفني المناسب للحفر." },
+    { "type": "textarea", "id": "ack_phrase", "label": "عند اختيار عبارة", "default": "أؤكد أن العبارة التي اخترتها هي المطلوبة للحفر كما هي." },
+    { "type": "header", "content": "كرت الإهداء" },
+    { "type": "product", "id": "gift_card_product", "label": "منتج كرت الإهداء", "info": "منتج فعلي مطبوع (ليس بطاقة هدية Shopify). يظهر خيار «أضف كرت إهداء» فقط عند اختياره وتوفّره." }
+  ],
+  "blocks": [
+    {
+      "type": "phrase",
+      "name": "عبارة",
+      "limit": 12,
+      "settings": [
+        { "type": "text", "id": "text", "label": "العبارة كما تُحفر" },
+        { "type": "text", "id": "category", "label": "الفئة", "info": "تُجمع العبارات تحت فئاتها بترتيب ظهورها، مثل تهاني أو أعياد أو ترحيب." }
+      ]
+    },
+    {
+      "type": "qa",
+      "name": "سؤال وجواب",
+      "settings": [
+        { "type": "text", "id": "question", "label": "السؤال", "default": "هل المبخرة مناسبة للإهداء؟" },
+        { "type": "textarea", "id": "answer", "label": "الجواب", "default": "نعم، المبخرة مناسبة للإهداء ويمكن تخصيصها بالحفر." }
+      ]
+    }
+  ]
+}
+{% endschema %}

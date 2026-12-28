@@ -10,7 +10,7 @@
 {
   "sections": {
     "main": {
-      "type": "main-product-personalize",
+      "type": "cl-product",
       "blocks": {
         "phrase_1": {
           "type": "phrase",

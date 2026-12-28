@@ -1,0 +1,36 @@
+{%- comment -%}
+  Search by name, house or ingredient. Every product is in the page and cl.js filters as the customer types,
+  because Shopify's own search does not match Arabic spelling variants. /search?q=… opens it filled in.
+{%- endcomment -%}
+<div class="cl-pane cl-pane--page" data-cl-pane>
+  {%- assign notes = 'rose,violet,vanilla,cinnamon,plum,cardamom,date,oakmoss,pepper' | split: ',' -%}
+  {%- for n in notes -%}
+  {%- assign file = 'cl-note-' | append: n | append: '.jpg' -%}
+  <img class="cl-shot cl-shot--scene{% if forloop.first %} is-on{% endif %}" data-cl-shot="note-{{ n }}" {% if forloop.first %}src{% else %}data-src{% endif %}="{{ file | asset_url }}" alt="" decoding="async">
+  {%- endfor -%}
+  {%- for item in collections['perfumes'].products -%}{% render 'cl-shot', item: item, first: false %}{%- endfor -%}
+  {%- for item in collections['oud-bakhour'].products -%}{% render 'cl-shot', item: item, first: false %}{%- endfor -%}
+  <span class="cl-pane__tag" data-cl-example hidden>مثال من أعمالنا</span>
+</div>
+<main class="cl-main" data-cl-list data-cl-search>
+  <h1 class="cl-sr">البحث</h1>
+  <form class="cl-find" action="{{ routes.search_url }}" method="get" role="search">
+    <input type="search" name="q" value="{{ search.terms | escape }}" placeholder="اسم أو نفحة" aria-label="ابحث باسم العطر أو نفحته" autocomplete="off" enterkeyhint="search" data-cl-q>
+    <button type="button" class="cl-tool" data-cl-clear aria-label="مسح" hidden>{% render 'cl-icon', name: 'x' %}</button>
+  </form>
+  <p class="cl-find__count cl-quiet" role="status" data-cl-found></p>
+  <ul class="cl-rows">
+    {%- for item in collections['perfumes'].products -%}{% render 'cl-row', item: item, group: 'perfumes', notes: true %}{%- endfor -%}
+    {%- for item in collections['oud-bakhour'].products -%}{% render 'cl-row', item: item, group: 'burners', notes: true %}{%- endfor -%}
+  </ul>
+  <section class="cl-more-notes">
+    <h2 class="cl-quiet">ابحث بنفحة</h2>
+    <p>
+      {%- assign words = 'ورد,فانيليا,قرفة,برقوق,هيل,بنفسج,زعفران,عود' | split: ',' -%}
+      {%- for w in words -%}<a href="{{ routes.search_url }}?q={{ w | url_encode }}" data-cl-word="{{ w }}">{{ w }}</a>{%- endfor -%}
+    </p>
+  </section>
+</main>
+{% schema %}
+{ "name": "البحث — القائمة", "settings": [] }
+{% endschema %}

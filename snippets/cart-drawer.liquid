@@ -30,15 +30,17 @@
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="سلّة التسوق" data-shop-url="{{ routes.all_products_collection_url }}">
   <div class="d-head">
-    <h3>سلّة التسوّق</h3>
-    <button class="d-close" id="cartClose" aria-label="إغلاق">✕</button>
+    <h3>السلة</h3><span class="cl-quiet" data-cl-pieces></span>
+    <button class="d-close" id="cartClose" aria-label="إغلاق">{% render 'cl-icon', name: 'x' %}</button>
   </div>
   <div class="d-body" id="cartBody"></div>
   <div class="d-foot" id="cartFoot" style="display:none">
+    <div class="cl-ship"><span>الشحن داخل السعودية</span><b>مجاني</b></div>
     <div class="d-total"><span>الإجمالي</span><b id="cartTotal">0 ر.س</b></div>
     <form action="{{ routes.cart_url }}" method="post" data-calapres-cart{% if settings.calapres_address_enabled %} data-short-address-url="/apps/calapres-address/lookup"{% endif %}>
       <button type="submit" name="checkout" class="btn-dark">إتمام الشراء</button>
     </form>
+    <p class="cl-next cl-quiet">العنوان وطريقة الدفع في الخطوة التالية.</p>
   </div>
 </aside>
 <dialog id="calapres-ship" dir="rtl" aria-labelledby="calapres-code-label">

@@ -1,0 +1,51 @@
+{%- comment -%}
+  One product in the list. The name opens the product; + adds the size shown.
+  Accepts: item, group, notes (true shows the ingredients, used by search).
+{%- endcomment -%}
+{%- liquid
+  assign cl_bottle = nil
+  assign cl_shown = nil
+  assign cl_fr = false
+  for v in item.variants
+    assign cl_prefix = v.sku | slice: 0, 7
+    if cl_prefix == 'CAL-FR-'
+      assign cl_fr = true
+      capture cl_state
+        render 'calapres-fragrance-state', product: item, bottle: v
+      endcapture
+      assign cl_state = cl_state | strip
+      if cl_state == 'sell' and cl_bottle == nil
+        assign cl_bottle = v
+      elsif cl_state == 'display' and cl_shown == nil
+        assign cl_shown = v
+      endif
+    elsif cl_bottle == nil and v.available
+      unless v.sku contains '-DESIGN'
+        assign cl_bottle = v
+      endunless
+    elsif cl_shown == nil
+      assign cl_shown = v
+    endif
+  endfor
+  assign cl_v = cl_bottle | default: cl_shown
+-%}
+{%- capture cl_name -%}{% render 'cl-name', item: item %}{%- endcapture -%}
+{%- capture cl_note_text -%}{% if cl_fr %}{% render 'cl-notes', item: item %}{% endif %}{%- endcapture -%}
+{%- capture cl_price -%}{% if cl_v %}{% render 'calapres-price', cents: cl_v.price %}{% endif %}{%- endcapture -%}
+<li class="cl-row{% if notes %} cl-row--notes{% endif %}" data-cl-row="{{ item.handle | escape }}" data-group="{{ group }}" data-house="{{ item.vendor | handleize }}" data-house-name="{{ item.vendor | escape }}"
+  data-name="{{ cl_name }}" data-price="{{ cl_price | strip }}" data-notes="{{ cl_note_text | strip | escape }}" data-key="{{ item.title | escape }} {{ item.vendor | escape }} {{ cl_note_text | strip | escape }}"{% if cl_fr %} data-fragrance{% endif %}>
+  <a class="cl-row__link" href="{{ item.url | escape }}">
+    <span class="cl-row__name">{{ cl_name }}</span>
+    {%- if cl_fr -%}
+    <span class="cl-row__house" lang="en" dir="ltr">{{ item.vendor | escape }}</span>
+    <span class="cl-row__size"><bdi>{{ cl_v.title | escape }}</bdi></span>
+    {%- endif -%}
+    {%- if notes and cl_note_text != blank -%}<span class="cl-row__notes">{{ cl_note_text | strip | escape_once }}</span>{%- endif -%}
+    <span class="cl-row__price">{% if cl_v %}{{ cl_price | remove: ' ر.س' | strip }}<span class="cl-sr"> ر.س</span>{% else %}<small>السعر غير متاح</small>{% endif %}</span>
+  </a>
+  {%- if cl_bottle -%}
+  <button type="button" class="cl-row__add" data-add="{{ cl_bottle.id }}" aria-label="أضف {{ cl_name }} إلى السلة">{% render 'cl-icon', name: 'add' %}</button>
+  {%- else -%}
+  <span class="cl-row__out">غير متوفر</span>
+  {%- endif -%}
+</li>

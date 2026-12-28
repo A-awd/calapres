@@ -1,0 +1,7 @@
+{%- comment -%} «أبرز النفحات» read from the product description, so the store stays the only source. {%- endcomment -%}
+{%- liquid
+  assign cl_desc = item.description | strip_newlines
+  if cl_desc contains 'أبرز النفحات</strong>'
+    echo cl_desc | split: 'أبرز النفحات</strong>' | last | split: '</li>' | first | strip_html | remove_first: '—' | strip
+  endif
+-%}

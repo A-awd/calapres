@@ -1,0 +1,42 @@
+{%- comment -%}
+  Header of the list layout. Ids and data attributes are the contracts of calabriz.js (#menuOpen/#mnav),
+  calabriz-cart.js (#cartOpen/#cartCount) and cl.js (favourites count).
+{%- endcomment -%}
+{%- assign perfumes_url = collections['perfumes'].url | default: '/collections/perfumes' -%}
+{%- assign burners_url = collections['oud-bakhour'].url | default: '/collections/oud-bakhour' -%}
+{%- assign hair_url = collections['hair-body-mists'].url | default: '/collections/hair-body-mists' -%}
+{%- assign at_home = false -%}
+{%- if request.page_type == 'index' or request.page_type == 'collection' -%}{%- assign at_home = true -%}{%- endif -%}
+<header class="cl-head">
+  <div class="cl-head__start">
+    {%- if at_home -%}
+    <button type="button" class="cl-tool cl-phone" id="menuOpen" aria-controls="mnav" aria-expanded="false" aria-label="القائمة">{% render 'cl-icon', name: 'menu' %}</button>
+    <a class="cl-tool cl-phone" href="{{ routes.search_url }}" aria-label="البحث">{% render 'cl-icon', name: 'search' %}</a>
+    {%- else -%}
+    <a class="cl-tool cl-phone" href="{{ routes.root_url }}" aria-label="كل المتجر">{% render 'cl-icon', name: 'back' %}</a>
+    <a class="cl-tool cl-phone" href="{{ routes.search_url }}" aria-label="البحث">{% render 'cl-icon', name: 'search' %}</a>
+    {%- endif -%}
+  </div>
+  <a class="cl-head__logo" href="{{ routes.root_url }}" aria-label="كالابريز، الصفحة الرئيسية"><img class="cl-logo" src="{{ 'cl-wordmark.svg' | asset_url }}" alt="" width="1249" height="178"></a>
+  <div class="cl-head__end">
+    <a class="cl-tool cl-desk" href="{{ routes.search_url }}" aria-label="البحث">{% render 'cl-icon', name: 'search' %}</a>
+    <a class="cl-tool" href="{{ perfumes_url }}?saved=1" aria-label="المفضلة">{% render 'cl-icon', name: 'heart' %}<b data-saved-count></b></a>
+    <button type="button" class="cl-tool" id="cartOpen" aria-label="السلة">{% render 'cl-icon', name: 'bag' %}<b id="cartCount">{{ cart.item_count }}</b></button>
+  </div>
+</header>
+<nav class="mnav cl-menu" id="mnav" aria-label="القائمة">
+  <div class="cl-menu__bar"><button type="button" class="cl-tool" data-cl-menu-close aria-label="إغلاق">{% render 'cl-icon', name: 'x' %}</button></div>
+  <a class="cl-menu__big" href="{{ perfumes_url }}">العطور</a>
+  <a class="cl-menu__big" href="{{ burners_url }}">المباخر</a>
+  <a class="cl-menu__big" href="{{ hair_url }}">للشعر</a>
+  <a class="cl-menu__big" href="{{ perfumes_url }}?saved=1">المفضلة</a>
+  <div class="cl-menu__small">
+    <a href="{{ routes.account_url }}">حسابي</a>
+    <a href="{{ pages['about'].url | default: '/pages/about' }}">من نحن</a>
+    <a href="{{ pages['contact'].url | default: '/pages/contact' }}">تواصل معنا</a>
+    <a href="{{ pages['faq'].url | default: '/pages/faq' }}">الأسئلة الشائعة</a>
+  </div>
+</nav>
+{% schema %}
+{ "name": "رأس الصفحة — القائمة", "settings": [] }
+{% endschema %}

@@ -9,29 +9,12 @@
  */
 {
   "sections": {
-    "hero": {
-      "type": "hero-video",
+    "main": {
+      "type": "cl-list",
       "settings": {}
-    },
-    "edit-band": {
-      "type": "editorial-band",
-      "settings": {
-        "heading": "حفر شخصي على كل مبخرة",
-        "text": "إمكانية حفر الاسم أو الشعار على المبخرة.",
-        "link_label": "اكتشف المباخر",
-        "show_media": false
-      }
-    },
-    "products": {
-      "type": "featured-products",
-      "settings": {
-        "collection": "oud-bakhour"
-      }
     }
   },
   "order": [
-    "hero",
-    "edit-band",
-    "products"
+    "main"
   ]
 }

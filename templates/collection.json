@@ -10,12 +10,11 @@
 {
   "sections": {
     "main": {
-      "type": "main-collection",
-      "settings": {
-        "heading": "",
-        "subtext": ""
-      }
+      "type": "cl-list",
+      "settings": {}
     }
   },
-  "order": ["main"]
+  "order": [
+    "main"
+  ]
 }

@@ -1,0 +1,22 @@
+{%- comment -%} Full-size photo viewer. Markup contract of calapres-media-zoom.js. Accepts: product, photo. {%- endcomment -%}
+<dialog class="pz" data-zoom aria-label="صورة المنتج">
+  <div class="pz-stage" data-zoom-stage dir="ltr"><div class="pz-canvas"><img class="pz-img" data-zoom-img alt="" width="{{ photo.width }}" height="{{ photo.height }}" draggable="false"></div></div>
+  <div class="pz-bar">
+    <button type="button" class="pz-btn" data-zoom-close>إغلاق</button>
+    <span class="pz-count" data-zoom-count dir="ltr" hidden></span>
+    <button type="button" class="pz-btn" data-zoom-toggle aria-pressed="false">تكبير</button>
+  </div>
+  <button type="button" class="pz-nav pz-prev" data-zoom-prev aria-label="الصورة السابقة" hidden><span aria-hidden="true">›</span></button>
+  <button type="button" class="pz-nav pz-next" data-zoom-next aria-label="الصورة التالية" hidden><span aria-hidden="true">‹</span></button>
+  <p class="pz-help"><span class="pz-help--touch">المس الصورة مرتين أو باعد بإصبعين للتكبير</span><span class="pz-help--mouse">انقر على الصورة للتكبير</span></p>
+  <div hidden data-zoom-list>
+    {%- if product.images.size > 0 -%}
+    {%- for img in product.images -%}
+    <span data-id="{{ img.id }}" data-src="{{ img | image_url: width: img.width | escape }}" data-w="{{ img.width }}" data-h="{{ img.height }}" data-alt="{{ img.alt | default: product.title | escape }}"></span>
+    {%- endfor -%}
+    {%- else -%}
+    <span data-id="{{ photo.id }}" data-src="{{ photo | image_url: width: photo.width | escape }}" data-w="{{ photo.width }}" data-h="{{ photo.height }}" data-alt="{{ product.title | escape }}"></span>
+    {%- endif -%}
+  </div>
+</dialog>
+<script src="{{ 'calapres-media-zoom.js' | asset_url }}" defer></script>
