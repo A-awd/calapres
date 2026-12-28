@@ -5,6 +5,8 @@ struct RootView: View {
     @Environment(CartStore.self) private var cart
     @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var scenePhase
+    /// What the window has been told. A window that is not open yet does not listen, so it is told once the app is active.
+    @State private var clock = ColorScheme.light
 
     var body: some View {
         @Bindable var router = router
@@ -26,7 +28,8 @@ struct RootView: View {
             async let bag: Void = cart.restore()
             _ = await (shop, bag)
         }
-        .preferredColorScheme(router.clock)
+        .task(id: scenePhase == .active ? router.clock : nil) { if scenePhase == .active { clock = router.clock } }
+        .preferredColorScheme(clock)
         #if DEBUG
         .modifier(OpenedForAPicture())
         #endif
@@ -65,7 +68,7 @@ private struct TabsBar: View {
         return Button { router.show(tab) } label: {
             VStack(spacing: 1) {
                 Image(systemName: symbol).font(.system(size: 20, weight: isOn ? .semibold : .regular)).frame(height: 26)
-                    .overlay(alignment: .topTrailing) { if tab == .cart { CartCount().offset(x: 9, y: -4) } }
+                    .overlay(alignment: .topTrailing) { if tab == .cart { CartCount().offset(x: 13, y: -5) } }
                 Text(title).font(.custom(isOn ? "CalapresText-Medium" : "CalapresText-Regular", fixedSize: 11))
             }
             .foregroundStyle(isOn ? Palette.ink : Palette.quiet).frame(maxWidth: .infinity, minHeight: 48).contentShape(.rect)

@@ -7,7 +7,7 @@ struct HomeView: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        PhotoPage(place: .tab(.home), ground: Color(hex: 0x2A2A2B)) { min($0.width * 690 / 402, $0.height * 0.87) } picture: {
+        PhotoPage(place: .tab(.home), ground: Color(hex: 0x2A2A2B), foot: 210) { min($0.width * 690 / 402, $0.height * 0.87) } picture: {
             hero
         } words: {
             VStack(alignment: .leading, spacing: 0) {

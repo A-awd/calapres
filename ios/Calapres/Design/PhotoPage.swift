@@ -7,6 +7,8 @@ struct PhotoPage<Picture: View, Words: View, Bar: View>: View {
     var isDark = true
     /// What shows above the picture when the page is pulled down.
     var ground = Palette.page
+    /// How much of the picture's foot carries words. The bar turns white before they reach it.
+    var foot: CGFloat = 0
     /// How tall the picture is on a screen of this size.
     let height: (CGSize) -> CGFloat
     @ViewBuilder let picture: Picture
@@ -22,7 +24,7 @@ struct PhotoPage<Picture: View, Words: View, Bar: View>: View {
                     VStack(alignment: .leading, spacing: 0) {
                         picture.frame(maxWidth: .infinity).frame(height: tall)
                             .background(alignment: .bottom) { ground.frame(height: tall + 900) }
-                            .onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY < 104 } action: { isGone = $0 }
+                            .onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY < 104 + foot } action: { isGone = $0 }
                         words
                     }
                 }
@@ -58,7 +60,7 @@ struct CartMark: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        Button { router.show(.cart) } label: { BarIcon(symbol: "bag").overlay(alignment: .topTrailing) { CartCount().offset(x: -2, y: 4) } }
+        Button { router.show(.cart) } label: { BarIcon(symbol: "bag").overlay(alignment: .topTrailing) { CartCount().offset(x: 1, y: 3) } }
             .buttonStyle(PressableStyle())
             .accessibilityLabel(cart.isEmpty ? "السلة" : "السلة، \(Count.pieces(cart.count))").accessibilityIdentifier("bar-cart")
     }

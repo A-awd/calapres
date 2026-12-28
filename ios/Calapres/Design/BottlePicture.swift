@@ -118,6 +118,7 @@ struct BottlePicture: View {
     /// How much of the place's height the bottle takes.
     var fill: CGFloat = 0.8
     @State private var loaded: (url: URL, bottle: Bottle)?
+    @State private var isMissing = false
 
     private var url: URL? { product.primaryImageURL }
 
@@ -131,7 +132,11 @@ struct BottlePicture: View {
                     .position(x: space.size.width / 2 + (0.5 - place.midX) * size.width * scale,
                               y: space.size.height / 2 + (0.5 - place.midY) * size.height * scale)
                     .transition(.opacity)
-            } else if url == nil {
+            } else if url != nil, !isMissing {
+                // A quiet shape holds the place, so a slow connection never shows an empty page.
+                Palette.field.frame(width: space.size.height * fill * 0.44, height: space.size.height * fill)
+                    .position(x: space.size.width / 2, y: space.size.height / 2)
+            } else {
                 Text(String((product.latinTitle ?? product.vendor).prefix(1))).font(.custom("BodoniModa-Regular", size: 32)).foregroundStyle(Palette.quiet)
                     .position(x: space.size.width / 2, y: space.size.height / 2)
             }
@@ -140,6 +145,7 @@ struct BottlePicture: View {
         .environment(\.layoutDirection, .leftToRight)
         .task(id: url) {
             guard let url, BottleShelf.cached(url, pixels: detail.rawValue) == nil else { return }
+            isMissing = false
             for attempt in 0..<3 {
                 if attempt > 0 { try? await Task.sleep(for: .seconds(attempt * 2)) }
                 if Task.isCancelled { return }
@@ -148,6 +154,7 @@ struct BottlePicture: View {
                     return
                 }
             }
+            isMissing = true
         }
     }
 

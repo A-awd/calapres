@@ -50,7 +50,7 @@ extension BurnerColour {
         switch self {
         case .beige: Shot(.burnerBeige, 200, 290, width: 290, left: -44, top: -153, ratio: 1.778)
         case .white: Shot(.burnerWhite, 200, 290, width: 270, left: -46, top: -120, ratio: 1.778)
-        case .gray: Shot(.burnerGray, 200, 290, width: 224, left: -30, top: -54, ratio: 1.6)
+        case .gray: Shot(.burnerGray, 200, 290, width: 232, left: -31, top: -58, ratio: 1.6)
         }
     }
 }
@@ -145,6 +145,8 @@ struct GalleryRow: View {
                     }
                     .buttonStyle(PressableStyle()).accessibilityLabel("صورة أخرى")
                 }
+                // One small picture keeps the size it has beside two others.
+                ForEach(0..<max(0, 3 - others.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity).frame(height: 100) }
             }
             .padding(.top, 2)
             Rule()

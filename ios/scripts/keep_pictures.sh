@@ -64,6 +64,9 @@ picture 33-more-end -open more -scroll 5000
 picture 34-favorites-empty -open favorites
 picture 35-favorites -open favorites/saved
 picture 36-search -open search
+picture 37-home-scent -open home -scroll 1480
+picture 38-home-burners -open home -scroll 2080
+picture 39-burner-form -open burner/words -scroll 560
 # The same screens for somebody who needs very large text.
 xcrun simctl ui "$PHONE" content_size accessibility-large
 picture 40-large-home -open home

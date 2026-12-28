@@ -66,7 +66,7 @@ struct LinkButton: View {
                 if let symbol { Image(systemName: symbol) }
                 Text(title).underline()
             }
-            .type(.supportStrong).frame(minWidth: Size.touch, minHeight: Size.touch)
+            .type(.supportStrong).frame(minWidth: Size.touch, minHeight: Size.touch, alignment: .leading)
         }
         .buttonStyle(PressableStyle())
     }

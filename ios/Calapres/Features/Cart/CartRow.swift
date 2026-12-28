@@ -92,7 +92,7 @@ struct CartRow: View {
     private var soldOut: some View {
         VStack(alignment: .leading, spacing: 0) {
             ProblemNote(text: "نفد بعد أن أضفته.").padding(.top, Space.tight)
-            HStack(spacing: Space.margin) {
+            HStack(spacing: Space.near) {
                 LinkButton("أزله") { change(to: 0) }.accessibilityIdentifier("remove-line")
                 if let family = ScentFamily.allCases.first(where: { perfume?.families.contains($0) ?? false }) {
                     LinkButton("عطور من عائلته") { router.shop(.perfumes, PerfumeFilter(family: family)) }

@@ -28,7 +28,7 @@ struct BurnerPage: View {
         let pictures = GalleryPicture.all(of: order.colour)
         let picture = shown.flatMap { pictures.contains($0) ? $0 : nil } ?? pictures[0]
         ScrollViewReader { scroll in
-            PhotoPage(place: .page(.burner), isDark: picture.isDark, ground: picture.isDark ? Color(hex: 0x2A2A2B) : Palette.page) { min($0.width * 388 / 402, $0.height * 0.6) } picture: {
+            PhotoPage(place: .page(.burner), isDark: picture.isDark, ground: picture.isDark ? Color(hex: 0x2A2A2B) : Palette.page, foot: 40) { min($0.width * 388 / 402, $0.height * 0.6) } picture: {
                 stage(picture)
             } words: {
                 GalleryRow(pictures: pictures, shown: $shown)
@@ -102,6 +102,9 @@ struct BurnerPage: View {
             GalleryStage(picture: picture, bar: 104)
                 .overlay(alignment: .top) {
                     if picture.isDark { LinearGradient(colors: [Palette.nightEnd.opacity(0.5), Palette.nightEnd.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 130) }
+                }
+                .overlay(alignment: .bottom) {
+                    if picture.isDark { LinearGradient(colors: [Palette.nightEnd.opacity(0), Palette.nightEnd.opacity(0.7)], startPoint: .top, endPoint: .bottom).frame(height: 84) }
                 }
                 .overlay(alignment: .bottomLeading) {
                     Text(order.engraving.isActive ? "مثال من أعمالنا" : "الصورة مع حفر، ومبخرتك تصلك بدونه").type(.support, picture.isDark ? Color(hex: 0xE9E5E1) : Palette.quiet)
