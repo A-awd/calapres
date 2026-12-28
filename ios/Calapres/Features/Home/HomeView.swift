@@ -1,39 +1,35 @@
 import SwiftUI
 
-/// The shop's front: search, the burners, the perfumes, and what customers ask before ordering.
+/// The shop's front: a burner in the campaign's light, the perfumes, one perfume up close, the burners, and who the customer buys from.
 struct HomeView: View {
     @Environment(CatalogStore.self) private var store
     @Environment(BurnerOrder.self) private var order
     @Environment(Router.self) private var router
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        ScrollView {
+        PhotoPage(place: .tab(.home), ground: Color(hex: 0x2A2A2B)) { min($0.width * 690 / 402, $0.height * 0.87) } picture: {
+            hero
+        } words: {
             VStack(alignment: .leading, spacing: 0) {
-                SavedCatalogNotice()
-                banner.padding(.top, Space.tight)
-                SectionHead(title: "المباخر", link: "عرض الكل", id: "all-burners") { router.shop(.burners) }.padding(.top, 14)
+                Promises()
+                SavedCatalogNotice().padding(.horizontal, Space.margin)
+                perfumes
+                closeUp
                 burners
-                SectionHead(title: "العطور", link: "عرض الكل", id: "all-perfumes") { router.shop(.perfumes) }.padding(.top, 14)
-                if !store.isEmpty {
-                    ProductGrid(products: Array(store.catalog.perfumes.filter { $0.isAvailable && $0.kind == .perfume }.prefix(6)))
-                } else if store.failure != nil, !store.isLoading {
-                    ShopFailure().padding(.horizontal, -Space.margin)
-                } else {
-                    WaitingGrid(count: 4)
-                }
-                BeforeOrdering().padding(.top, Space.section)
+                ShotPicture(.seller).aspectRatio(402 / 260, contentMode: .fit)
+                    .overlay(alignment: .bottom) { LinearGradient(colors: [Palette.night.opacity(0), Palette.night], startPoint: .top, endPoint: .bottom).frame(height: 118) }
+                    .padding(.top, 50)
+                SellerSection(isDark: true).padding(.top, 14).padding(.bottom, 26).frame(maxWidth: .infinity).background(Palette.night)
             }
-            .padding(.horizontal, Space.margin).padding(.bottom, Space.group)
+        } bar: { _ in
+            Button { router.search() } label: { BarIcon(symbol: "magnifyingglass") }
+                .buttonStyle(PressableStyle()).accessibilityLabel("بحث").accessibilityIdentifier("search")
+            Spacer(minLength: 0)
+            Image(.wordmark).resizable().scaledToFit().frame(height: 19).accessibilityLabel("كالابريز")
+            Spacer(minLength: 0)
+            CartMark()
         }
-        .background(Palette.page)
         .refreshable { await store.refresh(force: true) }
-        .pinnedHead {
-            VStack(spacing: Space.tight) {
-                Image(.wordmark).resizable().scaledToFit().frame(height: 20).foregroundStyle(Palette.ink).frame(height: Size.touch).accessibilityLabel("كالابريز")
-                SearchField()
-            }
-        }
     }
 
     private func price(_ colour: BurnerColour?) -> String? {
@@ -41,84 +37,147 @@ struct HomeView: View {
         return burners.compactMap { $0.plainVariant?.price }.min { $0.amount < $1.amount }?.formatted
     }
 
+    // MARK: The first photograph
+
+    private var hero: some View {
+        ShotPicture(.hero)
+            .background(Color(hex: 0x2A2A2B))
+            .overlay(alignment: .top) { LinearGradient(colors: [Palette.nightEnd.opacity(0.72), Palette.nightEnd.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 190) }
+            .overlay(alignment: .bottom) {
+                LinearGradient(stops: [.init(color: Palette.nightEnd.opacity(0), location: 0), .init(color: Palette.nightEnd.opacity(0.86), location: 0.42), .init(color: Palette.nightEnd, location: 0.7)],
+                               startPoint: .top, endPoint: .bottom).frame(height: 270)
+            }
+            .overlay(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("مبخرة باسم تختاره").type(.title, Palette.page).accessibilityAddTraits(.isHeader)
+                    Text(verbatim: "من \(price(nil) ?? "000 ر.س")، وتوصيلها مجاني داخل السعودية").type(.body, Color(hex: 0xE9E5E1))
+                        .redacted(reason: price(nil) == nil ? .placeholder : []).padding(.top, Space.near).padding(.bottom, Space.inner)
+                    Button("تسوّق المباخر") { router.shop(.burners) }.buttonStyle(.main(.light)).accessibilityIdentifier("shop-burners")
+                }
+                .padding(.horizontal, Space.margin).padding(.bottom, 26)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            }
+    }
+
+    // MARK: The perfumes
+
+    private var perfumes: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHead(title: "العطور", link: "كل العطور", id: "all-perfumes") { router.shop(.perfumes) }.padding(.top, 38)
+            if !store.isEmpty {
+                houses
+                ProductGrid(products: Array(store.catalog.perfumes.filter { $0.isAvailable && $0.kind == .perfume }.prefix(4)), showsHearts: false)
+            } else if store.failure != nil, !store.isLoading {
+                ShopFailure()
+            } else {
+                WaitingGrid(count: 4).padding(.top, Space.margin)
+            }
+        }
+    }
+
+    private var houses: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 26) {
+                ForEach(store.catalog.perfumes.filter { $0.kind == .perfume }.houses, id: \.self) { house in
+                    Button { router.shop(.perfumes, PerfumeFilter(house: house)) } label: {
+                        Text(verbatim: house.replacingOccurrences(of: "'", with: "’")).font(.custom("BodoniModa-Regular", size: 19, relativeTo: .headline))
+                            .foregroundStyle(Palette.ink).frame(minWidth: Size.touch, minHeight: Size.touch)
+                    }
+                    .buttonStyle(PressableStyle())
+                }
+            }
+            .padding(.horizontal, Space.margin)
+        }
+        .scrollIndicators(.hidden).padding(.top, Space.tight).padding(.bottom, Space.close)
+    }
+
+    @ViewBuilder private var closeUp: some View {
+        if let perfume = store.catalog.product(handle: "atelier-des-ors-lune-feline"), perfume.isAvailable {
+            Button { router.open(.perfume(perfume)) } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Image(.sceneLuneFeline).resizable().scaledToFit().accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(perfume.houseLatin).type(.latin)
+                        HStack(spacing: Space.close) {
+                            Text(perfume.editionTitle).type(.banner)
+                            Spacer(minLength: 0)
+                            Text("شاهد العطر").underline().type(.supportStrong)
+                        }
+                    }
+                    .padding(.horizontal, Space.margin).padding(.top, 18)
+                }
+            }
+            .buttonStyle(PressableStyle()).accessibilityElement(children: .combine).padding(.top, 44)
+        }
+    }
+
+    // MARK: The burners
+
+    private var burners: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHead(title: "المباخر", link: "كل المباخر", id: "all-burners") { router.shop(.burners) }.padding(.top, 52)
+            HStack(alignment: .top, spacing: 2) {
+                burner(.beige)
+                burner(.white)
+            }
+            .padding(.top, Space.inner)
+            Button { open(.gray) } label: { Text("وتتوفر بالرمادي أيضًا.").type(.support, Palette.quiet).frame(minHeight: Size.touch) }
+                .buttonStyle(PressableStyle()).accessibilityIdentifier("burner-gray").padding(.horizontal, Space.margin)
+        }
+    }
+
+    private func burner(_ colour: BurnerColour) -> some View {
+        Button { open(colour) } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                ShotPicture(colour.upright).frame(height: 290)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(colour.title).type(.item)
+                    Text(verbatim: "من \(price(colour) ?? "000 ر.س")").type(.support, Palette.quiet).redacted(reason: price(colour) == nil ? .placeholder : [])
+                }
+                .padding(.horizontal, Space.margin).padding(.top, Space.close)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityElement(children: .combine).accessibilityIdentifier("burner-\(colour.rawValue)")
+    }
+
     private func open(_ colour: BurnerColour) {
         order.colour = colour
         router.open(.burner)
     }
-
-    private var banner: some View {
-        let words = VStack(alignment: .leading, spacing: 0) {
-            Text("مبخرة\nعليها اسمك").type(.title).accessibilityLabel("مبخرة عليها اسمك").accessibilityAddTraits(.isHeader)
-            Text(verbatim: "من \(price(nil) ?? "000 ر.س")").type(.support).redacted(reason: price(nil) == nil ? .placeholder : [])
-            Button { open(.beige) } label: {
-                Text("اطلبها الآن").font(TextRole.supportStrong.font).foregroundStyle(Palette.page).padding(.horizontal, Space.margin).frame(minHeight: Size.touch)
-                    .background(Palette.action, in: .rect(cornerRadius: Radius.main))
-            }
-            .buttonStyle(PressableStyle()).accessibilityIdentifier("order-burner").padding(.top, Space.close)
-        }
-        let picture = BurnerPicture(colour: .beige).accessibilityHidden(true)
-        return Group {
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Space.close) { words; picture }
-            } else {
-                HStack(spacing: 0) {
-                    words.layoutPriority(1)
-                    Spacer(minLength: 0)
-                    picture.frame(maxWidth: 212).padding(.trailing, -10)
-                }
-            }
-        }
-        .padding(.horizontal, Space.margin).padding(.vertical, Space.margin).frame(maxWidth: .infinity, minHeight: 196)
-        .background(Palette.sand, in: .rect(cornerRadius: Radius.banner))
-        .contentShape(.rect).onTapGesture { open(.beige) }
-    }
-
-    private var burners: some View {
-        HStack(alignment: .top, spacing: 10) {
-            ForEach(BurnerColour.shown, id: \.self) { colour in
-                Button { open(colour) } label: {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Palette.photo.overlay { BurnerPicture(colour: colour).padding(6) }.frame(height: 92).clipShape(.rect(cornerRadius: Radius.tile))
-                        Text(colour.title).type(.supportStrong).padding(.top, 6)
-                        Text(price(colour) ?? "000 ر.س").type(.note, Palette.quiet).redacted(reason: price(colour) == nil ? .placeholder : [])
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityElement(children: .combine).accessibilityIdentifier("burner-\(colour.rawValue)")
-            }
-        }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
 }
 
-/// What a customer asks before ordering, answered with what the store itself says.
-private struct BeforeOrdering: View {
+/// Three short answers right under the first photograph.
+private struct Promises: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHead(title: "قبل أن تطلب")
-            fact("shippingbox", "الشحن مجاني", "داخل السعودية لكل طلب.")
-            fact("clock", "المبخرة بالحفر", "تصلك خلال 14 يومًا من تأكيد الحجز.")
-            Rule()
-            AskOnWhatsApp(title: "اسألنا في واتساب").frame(maxWidth: .infinity, minHeight: 56)
+        let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.close)) : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+        VStack(spacing: 0) {
+            layout {
+                promise("شحن مجاني", "لكل طلب داخل السعودية")
+                line
+                promise("استرجاع 7 أيام", "إلا ما حُفر لك")
+                line
+                promise("نرد عليك", "بالواتساب")
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.margin).padding(.vertical, 18)
             Rule()
         }
     }
 
-    private func fact(_ symbol: String, _ title: String, _ text: String) -> some View {
-        VStack(spacing: 0) {
-            Rule()
-            HStack(spacing: Space.close) {
-                Image(systemName: symbol).font(.system(size: 20)).foregroundStyle(Palette.action).frame(width: 32).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(title).type(.item)
-                    Text(text).type(.support, Palette.quiet)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.vertical, Space.close)
+    @ViewBuilder private var line: some View {
+        if typeSize < .xxLarge { Rectangle().fill(Palette.rule).frame(width: 1).padding(.horizontal, Space.close) }
+    }
+
+    private func promise(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).type(.supportStrong)
+            Text(text).type(.note, Palette.quiet)
         }
-        .accessibilityElement(children: .combine)
+        .lineLimit(typeSize < .xxLarge ? 1 : nil).minimumScaleFactor(0.8).accessibilityElement(children: .combine)
     }
 }
 

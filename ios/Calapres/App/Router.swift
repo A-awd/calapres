@@ -9,6 +9,11 @@ enum Route: Hashable {
     case burner
 }
 
+/// A screen that can have a dark photograph under the clock.
+enum Place: Hashable {
+    case tab(AppTab), page(Route)
+}
+
 /// The shelves of the shop, as its first row of choices shows them.
 enum Shelf: String, Hashable, CaseIterable, Identifiable {
     case perfumes, burners, hair
@@ -33,6 +38,23 @@ final class Router {
     var searchPath: [Route] = []
     var shelf = Shelf.perfumes
     var filter = PerfumeFilter()
+
+    /// Where the clock stands on a dark photograph now. The app opens on one.
+    private var darkPlaces: Set<Place> = [.tab(.home)]
+
+    private var place: Place {
+        if isSearching { return searchPath.last.map(Place.page) ?? .tab(.shop) }
+        return paths[tab]?.last.map(Place.page) ?? .tab(tab)
+    }
+
+    var clock: ColorScheme { darkPlaces.contains(place) ? .dark : .light }
+
+    /// The tabs belong to the first screen of each tab; a product page has its buying step there.
+    var showsTabs: Bool { paths[tab]?.isEmpty ?? true }
+
+    func setWhiteClock(_ isWhite: Bool, at place: Place) {
+        if isWhite { darkPlaces.insert(place) } else { darkPlaces.remove(place) }
+    }
 
     func path(for tab: AppTab) -> Binding<[Route]> {
         Binding(get: { self.paths[tab] ?? [] }, set: { self.paths[tab] = $0 })

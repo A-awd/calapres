@@ -1,113 +1,60 @@
 import SwiftUI
 
-/// One product on a shelf. Every product, everywhere, is shown with this card.
+/// One product on a shelf: its picture, its house, its name, its sizes and its price. Touching it opens its page.
 struct ProductCard: View {
-    @Environment(CartStore.self) private var cart
     @Environment(BurnerOrder.self) private var order
     @Environment(Router.self) private var router
     let product: Product
-    @State private var isAdding = false
-    @State private var isAdded = false
-    @State private var problem: String?
+    var showsHeart = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: open) {
+        Button { router.open(product, order) } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                ProductPicture(product: product).frame(height: 226).opacity(product.isAvailable ? 1 : 0.55)
                 VStack(alignment: .leading, spacing: 0) {
-                    ProductPicture(product: product).frame(height: 184).opacity(product.isAvailable ? 1 : 0.55)
-                    Text(name).type(.item).lineLimit(2).padding(.top, Space.near)
-                    Text(verbatim: line).type(.note, problem == nil ? Palette.quiet : Palette.error).lineLimit(2)
+                    Text(product.houseLatin).type(.latin).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(product.shelfName).type(.label).lineLimit(2)
+                    Text(verbatim: line).type(.support, Palette.quiet)
+                    Text(verbatim: product.priceLine ?? " ").type(.item, product.isAvailable ? Palette.ink : Palette.quiet).padding(.top, Space.tight)
                 }
-                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Space.margin).padding(.vertical, Space.inner)
             }
-            .buttonStyle(PressableStyle())
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("product-\(product.handle)")
-            Spacer(minLength: 0)
-            HStack(spacing: Space.tight) {
-                if let price = product.lowestPrice {
-                    Text(verbatim: (product.variants.count > 1 ? "من " : "") + price.formatted).type(.item, product.isAvailable ? Palette.ink : Palette.quiet)
-                        .lineLimit(1).minimumScaleFactor(0.75)
-                }
-                Spacer(minLength: 0)
-                action
-            }
-            .frame(minHeight: Size.touch)
+            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .overlay(alignment: .topTrailing) { HeartButton(product: product) }
-        .animation(Motion.choose, value: isAdded)
-        .sensoryFeedback(.success, trigger: isAdded) { _, now in now }
-        .task(id: isAdded) {
-            guard isAdded else { return }
-            try? await Task.sleep(for: .seconds(4))
-            if !Task.isCancelled { isAdded = false }
-        }
+        .buttonStyle(PressableStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("product-\(product.handle)")
+        .overlay(alignment: .topTrailing) { if showsHeart { HeartButton(product: product) } }
     }
-
-    private var name: String { product.burnerColour.map { "مبخرة كالابريز، \($0.title)" } ?? product.editionTitle }
 
     private var line: String {
-        if let problem { return problem }
-        if isAdded { return "أُضيف إلى السلة" }
         if !product.isAvailable { return "نفد الآن" }
         if product.kind == .burner { return "مع الحفر أو بدونه" }
-        let sizes = product.variants.count
-        return "\(product.houseTitle)، \(sizes == 1 ? product.variants[0].title : sizes == 2 ? "حجمان" : "\(sizes) أحجام")"
+        return product.variants.map(\.title).joined(separator: " أو ")
     }
+}
 
-    private func open() {
+extension Product {
+    /// The house as it writes its own name; the shop's own for a burner.
+    var houseLatin: String { kind == .burner ? "Calapres" : vendor.replacingOccurrences(of: "'", with: "’") }
+
+    var shelfName: String { burnerColour.map { "مبخرة كالابريز، \($0.title)" } ?? editionTitle }
+
+    /// «من 1,307.50 ر.س», with «من» only when there is more than one price.
+    var priceLine: String? {
+        guard let price = lowestPrice else { return nil }
+        return (Set(variants.map(\.price)).count > 1 ? "من " : "") + price.formatted
+    }
+}
+
+extension Router {
+    func open(_ product: Product, _ order: BurnerOrder) {
         if let colour = product.burnerColour {
             order.colour = colour
-            router.open(.burner)
+            open(.burner)
         } else {
-            router.open(.perfume(product))
+            open(.perfume(product))
         }
-    }
-
-    @ViewBuilder private var action: some View {
-        if !product.isAvailable {
-            EmptyView()
-        } else if product.kind == .burner {
-            Button(action: open) { face("chevron.forward") }.buttonStyle(PressableStyle()).accessibilityLabel("خصّص \(name)")
-        } else if product.variants.count > 1 {
-            Menu {
-                ForEach(product.variants) { variant in
-                    Button { Task { await add(variant) } } label: { Text(verbatim: "\(variant.title)، \(variant.isAvailable ? variant.price.formatted : "نفد الآن")") }
-                        .disabled(!variant.isAvailable)
-                }
-            } label: { face(isAdded ? "checkmark" : "chevron.down") }
-                .disabled(isAdding || cart.isWorking).accessibilityLabel("اختر حجم \(name) وأضفه")
-        } else if let variant = product.variants.first {
-            Button { Task { await add(variant) } } label: { face(isAdded ? "checkmark" : "plus") }
-                .buttonStyle(PressableStyle()).disabled(isAdding || cart.isWorking)
-                .accessibilityLabel(isAdded ? "أُضيف \(name)" : "أضف \(name)، \(variant.title)، إلى السلة")
-                .accessibilityIdentifier("add-\(variant.sku)")
-        }
-    }
-
-    private func face(_ symbol: String) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: Radius.small).fill(Palette.action)
-            if isAdding { ProgressView().tint(Palette.page) } else { Image(systemName: symbol).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.page) }
-        }
-        .frame(width: 44, height: 36).frame(height: Size.touch).contentShape(.rect)
-    }
-
-    private func add(_ variant: ProductVariant) async {
-        isAdding = true
-        problem = nil
-        if await cart.add([CartLineDraft(variantID: variant.id)]) {
-            isAdded = true
-        } else {
-            problem = switch cart.failure {
-            case .soldOut: "نفد الآن"
-            case .notEnough: "لا تتوفر كمية أكبر"
-            case .offline: "لم يُضف، لا يوجد اتصال"
-            default: "لم يُضف، حاول ثانية"
-            }
-            cart.clearFailure()
-        }
-        isAdding = false
     }
 }
 
@@ -116,9 +63,9 @@ struct HeartButton: View {
     let product: Product
 
     var body: some View {
-        let isSaved = favorites.contains(product)
+        let isSaved = favorites.contains(product), isLight = product.kind == .burner
         Button { withAnimation(Motion.choose) { favorites.toggle(product) } } label: {
-            Image(systemName: isSaved ? "heart.fill" : "heart").font(.system(size: 18, weight: .medium)).foregroundStyle(isSaved ? Palette.action : Palette.ink)
+            Image(systemName: isSaved ? "heart.fill" : "heart").font(.system(size: 19)).foregroundStyle(isLight ? Palette.page : Palette.ink)
                 .frame(width: Size.touch, height: Size.touch).contentShape(.rect)
         }
         .buttonStyle(PressableStyle()).sensoryFeedback(.selection, trigger: isSaved)
@@ -126,17 +73,37 @@ struct HeartButton: View {
     }
 }
 
-/// Two equal columns; one when the customer reads at the largest sizes.
+/// Two columns between rules; one when the customer reads at the largest sizes.
 struct ProductGrid: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let products: [Product]
+    var showsHearts = true
 
     var body: some View {
-        LazyVGrid(columns: ProductGrid.columns(typeSize), alignment: .leading, spacing: 20) { ForEach(products) { ProductCard(product: $0) } }
+        RuledGrid(count: products.count, columns: typeSize.isAccessibilitySize ? 1 : 2) { ProductCard(product: products[$0], showsHeart: showsHearts) }
     }
+}
 
-    static func columns(_ typeSize: DynamicTypeSize) -> [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2)
+/// Rows of equal cells, with a rule between every two.
+private struct RuledGrid<Cell: View>: View {
+    let count: Int
+    let columns: Int
+    @ViewBuilder let cell: (Int) -> Cell
+
+    var body: some View {
+        LazyVStack(spacing: 0) {
+            Rule()
+            ForEach(Array(stride(from: 0, to: count, by: columns)), id: \.self) { start in
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(start..<start + columns, id: \.self) { index in
+                        if index > start { Rectangle().fill(Palette.rule).frame(width: 1) }
+                        Group { if index < count { cell(index) } else { Color.clear } }.frame(maxWidth: .infinity)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Rule()
+            }
+        }
     }
 }
 
@@ -146,15 +113,14 @@ struct WaitingGrid: View {
     var count = 6
 
     var body: some View {
-        LazyVGrid(columns: ProductGrid.columns(typeSize), spacing: 20) {
-            ForEach(0..<count, id: \.self) { _ in
-                VStack(alignment: .leading, spacing: Space.close) {
-                    RoundedRectangle(cornerRadius: Radius.tile).fill(Palette.field).frame(height: 184)
-                    Ghost(width: 104, height: 16)
-                    Ghost(width: 132, height: 12)
-                    Ghost(width: 80, height: 16)
-                }
+        RuledGrid(count: count, columns: typeSize.isAccessibilitySize ? 1 : 2) { _ in
+            VStack(alignment: .leading, spacing: Space.close) {
+                Palette.field.frame(width: 84, height: 170).frame(maxWidth: .infinity).frame(height: 214)
+                Ghost(width: 64, height: 12)
+                Ghost(width: 120, height: 16)
+                Ghost(width: 84, height: 16)
             }
+            .padding(.horizontal, Space.margin).padding(.bottom, Space.margin)
         }
         .accessibilityElement().accessibilityLabel("جارٍ تحميل المنتجات")
     }

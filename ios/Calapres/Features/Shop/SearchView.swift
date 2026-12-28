@@ -3,6 +3,7 @@ import SwiftUI
 struct SearchView: View {
     @Environment(CatalogStore.self) private var store
     @Environment(Router.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var isFocused: Bool
     @State private var query = ""
 
@@ -33,21 +34,20 @@ struct SearchView: View {
         VStack(spacing: 0) {
             field
             ScrollView {
-                Group {
+                VStack(alignment: .leading, spacing: 0) {
                     if store.isEmpty {
-                        if store.failure != nil, !store.isLoading { ShopFailure().padding(.horizontal, -Space.margin) } else { WaitingGrid() }
+                        if store.failure != nil, !store.isLoading { ShopFailure() } else { WaitingGrid().padding(.top, Space.close) }
                     } else if query.trimmingCharacters(in: .whitespaces).isEmpty {
                         suggestions
                     } else if results.isEmpty {
                         nothing
                     } else {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(burnerWords == nil ? Count.perfumes(results.count) : Count.burners(results.count)).type(.support, Palette.quiet).padding(.bottom, Space.near)
-                            ProductGrid(products: results)
-                        }
+                        Text(burnerWords == nil ? Count.perfumes(results.count) : Count.burners(results.count)).type(.body, Palette.quiet)
+                            .padding(.horizontal, Space.margin).padding(.vertical, Space.close)
+                        ProductGrid(products: results)
                     }
                 }
-                .padding(.horizontal, Space.margin).padding(.vertical, Space.margin)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollDismissesKeyboard(.immediately)
         }
@@ -57,8 +57,8 @@ struct SearchView: View {
 
     private var field: some View {
         HStack(spacing: Space.close) {
-            HStack(spacing: Space.near) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Palette.quiet).accessibilityHidden(true)
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").font(.system(size: 18)).foregroundStyle(Palette.ink).accessibilityHidden(true)
                 TextField("", text: $query, prompt: Text("عطر أو مبخرة أو نفحة").foregroundStyle(Palette.quiet))
                     .font(TextRole.body.font).foregroundStyle(Palette.ink).arabicEntry().focused($isFocused).submitLabel(.search).autocorrectionDisabled()
                     .accessibilityLabel("ابحث في المتجر").accessibilityIdentifier("search-field")
@@ -69,36 +69,41 @@ struct SearchView: View {
                     .accessibilityLabel("مسح البحث").padding(.trailing, -Space.close)
                 }
             }
-            .padding(.horizontal, Space.close).frame(minHeight: Size.touch).background(Palette.field, in: .rect(cornerRadius: Radius.tile))
-            LinkButton("إلغاء") { router.isSearching = false }
+            .padding(.horizontal, 14).frame(minHeight: Size.main).overlay { Rectangle().strokeBorder(Palette.ink, lineWidth: 1) }
+            Button { router.isSearching = false } label: { Text("إلغاء").type(.item).frame(minWidth: Size.touch, minHeight: Size.touch) }.buttonStyle(PressableStyle())
         }
-        .padding(.horizontal, Space.margin).padding(.vertical, Space.tight)
+        .padding(.horizontal, Space.margin).padding(.vertical, Space.tight).dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private var suggestions: some View {
-        VStack(alignment: .leading, spacing: Space.close) {
-            Text("ابحث بالنفحة").type(.heading).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("ابحث بالنفحة").type(.heading).accessibilityAddTraits(.isHeader).padding(.bottom, Space.close)
             notes
-            Text("أو بالدار").type(.heading).accessibilityAddTraits(.isHeader).padding(.top, Space.close)
-            FlowLayout {
+            Text("أو بالدار").type(.heading).accessibilityAddTraits(.isHeader).padding(.top, 28)
+            LazyVGrid(columns: columns(2, spacing: Space.margin), spacing: 0) {
                 ForEach(store.catalog.perfumes.houses, id: \.self) { house in
-                    Button { choose(house) } label: { Chip(title: house) }.buttonStyle(PressableStyle())
+                    Button { choose(house) } label: {
+                        VStack(spacing: 0) {
+                            Text(verbatim: house.replacingOccurrences(of: "'", with: "’")).font(.custom("BodoniModa-Regular", size: 19, relativeTo: .headline))
+                                .foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                            Rule()
+                        }
+                    }
+                    .buttonStyle(PressableStyle())
                 }
             }
         }
+        .padding(.horizontal, Space.margin).padding(.vertical, Space.margin)
+    }
+
+    private func columns(_ count: Int, spacing: CGFloat) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: typeSize.isAccessibilitySize ? max(1, count - 1) : count)
     }
 
     private var notes: some View {
-        FlowLayout {
+        LazyVGrid(columns: columns(3, spacing: Space.near), spacing: 14) {
             ForEach(ScentNote.all.filter { note in store.catalog.perfumes.contains(where: note.isIn) }) { note in
-                Button { choose(note.title) } label: {
-                    HStack(spacing: Space.near) {
-                        Image(note.picture).resizable().frame(width: 28, height: 28).clipShape(.circle)
-                        Text(note.title).type(.support)
-                    }
-                    .padding(.leading, Space.near).padding(.trailing, Space.close).frame(minHeight: Size.touch).background(Palette.field, in: .capsule)
-                }
-                .buttonStyle(PressableStyle())
+                Button { choose(note.title) } label: { NotePicture(note: note) }.buttonStyle(PressableStyle())
             }
         }
     }
@@ -106,13 +111,27 @@ struct SearchView: View {
     private var nothing: some View {
         VStack(alignment: .leading, spacing: Space.tight) {
             Text(verbatim: "لا نتائج لكلمة «\(query)»").type(.heading).accessibilityAddTraits(.isHeader)
-            Text("جرّب اسمًا أقصر، أو ابدأ بنفحة تحبها.").type(.support, Palette.quiet)
-            notes.padding(.top, Space.close)
+            Text("جرّب اسمًا أقصر، أو ابدأ بنفحة تحبها.").type(.body, Palette.quiet)
+            notes.padding(.top, Space.inner)
         }
+        .padding(.horizontal, Space.margin).padding(.vertical, Space.margin)
     }
 
     private func choose(_ words: String) {
         query = words
         isFocused = false
+    }
+}
+
+/// Something you can smell, and its name.
+struct NotePicture: View {
+    let note: ScentNote
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Color.clear.frame(height: 112).overlay { Image(note.picture).resizable().scaledToFill() }.clipped().accessibilityHidden(true)
+            Text(note.title).type(.supportStrong).multilineTextAlignment(.leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
     }
 }

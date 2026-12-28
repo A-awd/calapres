@@ -4,6 +4,7 @@ import SwiftUI
 struct ShopView: View {
     @Environment(CatalogStore.self) private var store
     @Environment(Router.self) private var router
+    @Environment(BurnerOrder.self) private var order
     @State private var isFiltering = false
 
     private var shelved: [Product] {
@@ -21,57 +22,63 @@ struct ShopView: View {
         let results = router.shelf == .perfumes ? router.filter.apply(to: shelved) : shelved
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SavedCatalogNotice()
+                SavedCatalogNotice().padding(.horizontal, Space.margin)
                 if store.isEmpty, store.failure != nil, !store.isLoading {
-                    ShopFailure().padding(.horizontal, -Space.margin).padding(.top, Space.block)
+                    ShopFailure().padding(.top, Space.margin)
                 } else if store.isEmpty {
-                    WaitingGrid().padding(.top, Space.close)
+                    WaitingGrid()
                 } else {
-                    tally(results.count)
-                    if results.isEmpty { nothing } else { ProductGrid(products: results) }
+                    if router.shelf != .burners { tally(results.count) }
+                    if results.isEmpty { nothing } else if router.shelf == .burners { burners(results) } else { ProductGrid(products: results) }
                 }
             }
-            .padding(.horizontal, Space.margin).padding(.bottom, Space.group)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .id(router.shelf)
         .background(Palette.page)
         .refreshable { await store.refresh(force: true) }
-        .pageHeader("المتجر", side: { EmptyView() }, below: {
-            VStack(alignment: .leading, spacing: Space.tight) {
-                SearchField()
-                shelves
+        .pageHeader("المتجر", below: {
+            VStack(alignment: .leading, spacing: Space.near) {
+                SearchField().padding(.horizontal, Space.margin)
+                Segments(options: Shelf.allCases.map { ($0, $0.title, "shelf-\($0.rawValue)") }, selection: $router.shelf, isEven: false)
             }
         })
         .sheet(isPresented: $isFiltering) { FilterSheet(filter: $router.filter, draft: router.filter, products: shelved) }
         .sensoryFeedback(.selection, trigger: router.filter)
     }
 
-    private var shelves: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Space.near) {
-                ForEach(Shelf.allCases) { shelf in
-                    let isOn = router.shelf == shelf
-                    Button { withAnimation(Motion.choose) { router.shelf = shelf } } label: { Chip(title: shelf.title, isOn: isOn) }
-                        .buttonStyle(PressableStyle()).accessibilityAddTraits(isOn ? .isSelected : []).accessibilityIdentifier("shelf-\(shelf.rawValue)")
+    /// Each colour across the whole screen, in its own photograph.
+    private func burners(_ products: [Product]) -> some View {
+        ForEach(products) { product in
+            Button { router.open(product, order) } label: {
+                VStack(spacing: 0) {
+                    if let colour = product.burnerColour { ShotPicture(colour.wide(268)).aspectRatio(402 / 268, contentMode: .fit) }
+                    HStack(spacing: Space.close) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(product.shelfName).type(.label)
+                            Text(product.isAvailable ? "مع الحفر أو بدونه" : "نفد الآن").type(.support, Palette.quiet)
+                        }
+                        Spacer(minLength: 0)
+                        Text(verbatim: product.priceLine ?? "").type(.item)
+                    }
+                    .multilineTextAlignment(.leading).padding(.horizontal, Space.margin).padding(.top, Space.close).padding(.bottom, Space.margin)
                 }
             }
-            .padding(.horizontal, Space.margin)
+            .buttonStyle(PressableStyle()).accessibilityElement(children: .combine).accessibilityIdentifier("product-\(product.handle)")
         }
-        .scrollIndicators(.hidden).padding(.horizontal, -Space.margin)
-        .sensoryFeedback(.selection, trigger: router.shelf)
     }
 
     /// How many there are, what narrowed them, and the way to narrow them more.
     private func tally(_ count: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(router.shelf == .burners ? Count.burners(count) : Count.perfumes(count)).type(.support, Palette.quiet).accessibilityIdentifier("result-count")
+                Text(Count.perfumes(count)).type(.body, Palette.quiet).accessibilityIdentifier("result-count")
                 Spacer()
                 if router.shelf == .perfumes {
                     Button { isFiltering = true } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "slider.horizontal.3").font(.system(size: 16, weight: .medium))
-                            Text("تصفية").font(TextRole.supportStrong.font)
+                            Text("تصفية").font(TextRole.item.font)
                         }
                         .foregroundStyle(Palette.ink).frame(minWidth: Size.touch, minHeight: Size.touch).contentShape(.rect)
                     }
@@ -88,6 +95,7 @@ struct ShopView: View {
                 .padding(.bottom, Space.near)
             }
         }
+        .padding(.horizontal, Space.margin)
     }
 
     private func drop(_ title: String, _ change: @escaping (inout PerfumeFilter) -> Void) -> some View {
@@ -105,9 +113,9 @@ struct ShopView: View {
                 if let family = router.filter.family { without(family.title) { $0.family = nil } }
                 Rule()
             }
-            Button("كل العطور") { router.filter = PerfumeFilter() }.buttonStyle(.main(.soft)).padding(.top, Space.margin)
+            Button("كل العطور") { router.filter = PerfumeFilter() }.buttonStyle(.main(.outline)).padding(.top, Space.margin)
         }
-        .padding(.top, Space.close)
+        .padding(.horizontal, Space.margin).padding(.top, Space.close)
     }
 
     private func without(_ title: String, _ change: (inout PerfumeFilter) -> Void) -> some View {
@@ -118,7 +126,7 @@ struct ShopView: View {
             Rule()
             Button { withAnimation(Motion.choose) { router.filter = other } } label: {
                 HStack(spacing: Space.close) {
-                    Text("أزل \(title)").type(.label)
+                    Text("أزل \(title)").type(.item)
                     Spacer(minLength: 0)
                     Text(left == 0 ? "لا يبقى شيء" : "يبقى \(Count.perfumes(left))").type(.support, Palette.quiet)
                     Image(systemName: "chevron.forward").font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.quiet)
@@ -169,13 +177,13 @@ private struct FilterSheet: View {
             .buttonStyle(.main).disabled(count == 0).accessibilityIdentifier("show-results")
         }
         .presentationDetents([.height(height)]).presentationDragIndicator(.visible)
-        .presentationCornerRadius(Radius.sheet).presentationBackground(Palette.page)
+        .presentationBackground(Palette.page)
         .sensoryFeedback(.selection, trigger: draft)
     }
 
     private func group(_ title: String, @ViewBuilder _ chips: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: Space.near) {
-            Text(title).type(.support, Palette.quiet)
+            Text(title).type(.item)
             FlowLayout { chips() }
         }
         .padding(.top, Space.margin)

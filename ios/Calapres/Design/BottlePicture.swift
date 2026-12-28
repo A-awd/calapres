@@ -8,7 +8,7 @@ struct Bottle: Sendable {
     let place: CGRect
 
     /// The shelf's colour, `Palette.photo`.
-    static let ground: [Int] = [246, 245, 241]
+    static let ground: [Int] = [255, 255, 255]
 
     static func prepare(_ source: UIImage) -> Bottle {
         let asItIs = Bottle(image: source, place: CGRect(x: 0, y: 0, width: 1, height: 1))
@@ -166,21 +166,16 @@ struct BurnerPicture: View {
     var body: some View { Image(colour.setPicture).resizable().interpolation(.high).scaledToFit() }
 }
 
-/// Any product on the shelf's ground, the same everywhere it appears.
+/// Any product on the shelf, the same everywhere it appears: a bottle on white, a burner in its photograph.
 struct ProductPicture: View {
     let product: Product
     var detail = BottlePicture.Detail.card
 
     var body: some View {
         Palette.photo.overlay {
-            if let colour = product.burnerColour {
-                BurnerPicture(colour: colour).padding(.horizontal, detail == .small ? 5 : 12)
-            } else {
-                BottlePicture(product: product, detail: detail)
-            }
+            if let colour = product.burnerColour { ShotPicture(colour.upright) } else { BottlePicture(product: product, detail: detail, fill: 0.86) }
         }
-        .clipShape(.rect(cornerRadius: Radius.tile))
-        .accessibilityHidden(true)
+        .clipped().accessibilityHidden(true)
     }
 }
 

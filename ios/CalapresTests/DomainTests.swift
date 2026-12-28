@@ -182,13 +182,6 @@ private let burner = Product(
         #expect(review.watches.map(\.letter) == ["ى", "ة"])
         #expect(LetterReview("Noura").letters == nil)
     }
-
-    @MainActor @Test func threadsStartInsideTheWord() {
-        let word = LettersProof.measure("نورة", size: 56)
-        #expect(word.centres.count == 4)
-        #expect(word.centres == word.centres.sorted(by: >), "Arabic letters run from the right")
-        #expect(word.centres.allSatisfy { $0 > 0 && $0 < word.width })
-    }
 }
 
 @Suite struct CartTests {

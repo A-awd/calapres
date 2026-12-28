@@ -4,21 +4,20 @@ import SwiftUI
 
 /// The one main step of a screen. `light` is for buttons that sit on a photograph.
 struct MainButtonStyle: ButtonStyle {
-    enum Look { case action, light, soft }
+    enum Look { case action, light, outline }
     var look = Look.action
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(TextRole.label.font)
             .multilineTextAlignment(.center)
             .foregroundStyle(ink)
-            .padding(.horizontal, Space.group).padding(.vertical, Space.near)
+            .padding(.horizontal, Space.inner).padding(.vertical, Space.near)
             .frame(maxWidth: .infinity, minHeight: Size.main)
-            .background(ground(configuration.isPressed), in: .rect(cornerRadius: Radius.main))
-            .contentShape(.rect(cornerRadius: Radius.main))
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .background(ground(configuration.isPressed))
+            .overlay { if look == .outline { Rectangle().strokeBorder(isEnabled ? Palette.ink : Palette.rule, lineWidth: 1) } }
+            .contentShape(.rect)
             .animation(Motion.press, value: configuration.isPressed)
     }
 
@@ -26,8 +25,7 @@ struct MainButtonStyle: ButtonStyle {
         guard isEnabled else { return Palette.quiet }
         return switch look {
         case .action: Palette.page
-        case .light: Palette.action
-        case .soft: Palette.ink
+        case .light, .outline: Palette.ink
         }
     }
 
@@ -36,7 +34,7 @@ struct MainButtonStyle: ButtonStyle {
         return switch look {
         case .action: isPressed ? Palette.actionPressed : Palette.action
         case .light: isPressed ? Palette.rule : Palette.page
-        case .soft: isPressed ? Palette.rule : Palette.field
+        case .outline: isPressed ? Palette.field : Palette.page
         }
     }
 }
@@ -66,9 +64,9 @@ struct LinkButton: View {
         Button(action: action) {
             HStack(spacing: Space.near) {
                 if let symbol { Image(systemName: symbol) }
-                Text(title)
+                Text(title).underline()
             }
-            .type(.supportStrong, Palette.action).frame(minWidth: Size.touch, minHeight: Size.touch)
+            .type(.supportStrong).frame(minWidth: Size.touch, minHeight: Size.touch)
         }
         .buttonStyle(PressableStyle())
     }
@@ -93,42 +91,9 @@ struct PricedLabel: View {
     }
 }
 
-struct RoundIcon: View {
-    enum Look { case soft, plain }
-    let symbol: String
-    var look = Look.soft
-
-    var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(Palette.ink)
-            .frame(width: Size.touch, height: Size.touch)
-            .background(look == .plain ? .clear : Palette.field, in: .circle)
-            .contentShape(.circle)
-    }
-}
-
-// MARK: Touch points
-
-/// The ring that marks a place on a photograph you can touch.
-struct TouchRing: View {
-    var isSmall = false
-    var colour = Palette.page
-
-    var body: some View {
-        ZStack {
-            if !isSmall { Circle().fill(colour.opacity(0.26)) }
-            Circle().strokeBorder(colour, lineWidth: 1.5)
-            Circle().fill(colour).padding(isSmall ? 5 : 8)
-        }
-        .frame(width: isSmall ? 16 : Size.ring, height: isSmall ? 16 : Size.ring)
-        .accessibilityHidden(true)
-    }
-}
-
 // MARK: Choosing
 
-/// Filled with the brand's colour once chosen.
+/// A square choice, filled once chosen.
 struct Chip: View {
     let title: String
     var isOn = false
@@ -140,44 +105,55 @@ struct Chip: View {
             Text(title).font((isOn ? TextRole.supportStrong : .support).font)
             if let symbol { Image(systemName: symbol).font(.system(size: 12, weight: .medium)) }
         }
-        .foregroundStyle(isOn ? Palette.page : isOff ? Palette.quiet : Palette.ink)
-        .padding(.horizontal, Space.inner).padding(.vertical, 6)
-        .frame(minHeight: 36)
-        .background(isOn ? Palette.action : Palette.field, in: .capsule)
+        .foregroundStyle(isOn ? Palette.page : isOff ? Palette.edge : Palette.ink)
+        .padding(.horizontal, 14).padding(.vertical, 6)
+        .frame(minHeight: 40)
+        .background(isOn ? Palette.ink : Palette.page)
+        .overlay { Rectangle().strokeBorder(isOn ? Palette.ink : Palette.rule, lineWidth: 1) }
         .frame(minHeight: Size.touch).contentShape(.rect)
     }
 }
 
 extension View {
-    /// A tile that can be picked: a clear ring once chosen.
-    func picked(_ isOn: Bool, ground: Color = Palette.field) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.tile)
-        return background(ground, in: shape).overlay { shape.strokeBorder(isOn ? Palette.action : .clear, lineWidth: 2) }.contentShape(shape)
+    /// A tile that can be picked: a clear black frame once chosen.
+    func picked(_ isOn: Bool) -> some View {
+        overlay { Rectangle().strokeBorder(isOn ? Palette.ink : Palette.rule, lineWidth: isOn ? 2 : 1) }.contentShape(.rect)
     }
 }
 
-/// A row of equal choices, one of them chosen.
+/// A row of choices over a rule; the chosen one is underlined. `isEven` gives them equal shares of the row.
 struct Segments<Value: Hashable>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let options: [(value: Value, title: String, id: String)]
     @Binding var selection: Value
+    var isEven = true
 
     var body: some View {
-        HStack(spacing: Space.near) {
+        VStack(spacing: 0) {
+            if isEven || !typeSize.isAccessibilitySize { row } else { ScrollView(.horizontal) { row }.scrollIndicators(.hidden) }
+            Rule()
+        }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    private var row: some View {
+        HStack(spacing: isEven ? Space.near : Space.group) {
             ForEach(options, id: \.value) { option in
                 let isOn = option.value == selection
                 Button { withAnimation(Motion.choose) { selection = option.value } } label: {
-                    Text(option.title).font((isOn ? TextRole.supportStrong : .support).font).foregroundStyle(isOn ? Palette.page : Palette.ink)
-                        .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, Space.tight)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(isOn ? Palette.action : Palette.field, in: .rect(cornerRadius: Radius.tile))
-                        .frame(minHeight: Size.touch).contentShape(.rect)
+                    Text(option.title).font((isOn ? TextRole.item : .body).font).foregroundStyle(isOn ? Palette.ink : Palette.quiet)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(maxWidth: isEven ? CGFloat.infinity : nil, minHeight: 46).frame(minWidth: isEven ? nil : Size.touch)
+                        .overlay(alignment: .bottom) { if isOn { Rectangle().fill(Palette.ink).frame(height: 2) } }
+                        .contentShape(.rect)
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityAddTraits(isOn ? .isSelected : [])
                 .accessibilityIdentifier(option.id)
             }
+            if !isEven { Spacer(minLength: 0) }
         }
-        .sensoryFeedback(.selection, trigger: selection)
+        .padding(.horizontal, Space.margin)
     }
 }
 
@@ -190,15 +166,15 @@ struct ConsentBox: View {
         Button { withAnimation(Motion.choose) { isOn.toggle() } } label: {
             HStack(alignment: .top, spacing: Space.close) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: Radius.small).fill(isOn ? Palette.action : .clear)
+                    Rectangle().fill(isOn ? Palette.action : .clear)
                     if isOn {
                         Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.page)
                     } else {
-                        RoundedRectangle(cornerRadius: Radius.small).strokeBorder(isMissing ? Palette.error : Palette.edge, lineWidth: isMissing ? 2 : 1.5)
+                        Rectangle().strokeBorder(isMissing ? Palette.error : Palette.edge, lineWidth: isMissing ? 2 : 1.5)
                     }
                 }
-                .frame(width: 24, height: 24)
-                Text(text).type(.note).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                .frame(width: 26, height: 26)
+                Text(text).type(.support).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(minHeight: Size.touch, alignment: .top).contentShape(.rect)
         }
@@ -238,20 +214,22 @@ struct Message: View {
         HStack(alignment: .top, spacing: Space.close) {
             Image(systemName: symbol).font(.system(size: 19, weight: .medium)).foregroundStyle(isError ? Palette.error : Palette.ink).frame(width: 24, height: 24).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).type(.support)
+                Text(title).type(.supportStrong)
                 if let text { Text(text).type(.support, Palette.quiet) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let link { LinkButton(link, action: action).padding(.vertical, -10) }
         }
         .padding(Space.inner)
-        .background(Palette.field, in: .rect(cornerRadius: Radius.tile))
+        .background(Palette.field)
         .accessibilityElement(children: .contain)
     }
 }
 
 struct Rule: View {
-    var body: some View { Rectangle().fill(Palette.rule).frame(height: 1).accessibilityHidden(true) }
+    var colour = Palette.rule
+
+    var body: some View { Rectangle().fill(colour).frame(height: 1).accessibilityHidden(true) }
 }
 
 /// A waiting place, the size of what will come.
@@ -259,7 +237,7 @@ struct Ghost: View {
     var width: CGFloat?
     let height: CGFloat
 
-    var body: some View { RoundedRectangle(cornerRadius: Radius.small).fill(Palette.field).frame(width: width, height: height).accessibilityHidden(true) }
+    var body: some View { Rectangle().fill(Palette.field).frame(width: width, height: height).accessibilityHidden(true) }
 }
 
 /// Words and one step, for a screen that has nothing else to show.
@@ -294,6 +272,14 @@ struct AskOnWhatsApp: View {
 enum Contact {
     static let whatsApp = URL(string: "https://wa.me/966508727687")!
     static let mail = URL(string: "mailto:info@calapres.com")!
+    static let phone = "050 872 7687"
+    static let address = "info@calapres.com"
+    /// The merchant's unified national number, as the store's own footer shows it (decision 0007).
+    static let nationalNumber = "7025878104"
+    static let payment = "Apple Pay, Visa, Mastercard, Amex"
+
+    /// Keeps a number's groups in order inside Arabic words.
+    static func leftToRight(_ text: String) -> String { "\u{2066}\(text)\u{2069}" }
 }
 
 /// Opens and closes in place, the way the store's questions do.
@@ -307,7 +293,7 @@ struct Question: View {
             Rule()
             Button { withAnimation(Motion.choose) { isOpen.toggle() } } label: {
                 HStack {
-                    Text(title).type(.label).multilineTextAlignment(.leading)
+                    Text(title).type(.item).multilineTextAlignment(.leading)
                     Spacer(minLength: Space.close)
                     Image(systemName: isOpen ? "chevron.up" : "chevron.down").font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.quiet)
                 }
@@ -351,14 +337,7 @@ struct FittedPage<Content: View, Footer: View>: View {
     }
 }
 
-// MARK: Pictures
-
-/// A picture kept in the app, filling its place. Photographs never mirror in Arabic.
-struct Photo: View {
-    let resource: ImageResource
-
-    var body: some View { Image(resource).resizable().scaledToFill() }
-}
+// MARK: Pictures and rows
 
 extension BurnerColour {
     var photo: ImageResource {

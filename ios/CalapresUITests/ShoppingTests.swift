@@ -9,7 +9,7 @@ final class ShoppingTests: XCTestCase {
 
     func testEngraveAndFillTheCart() throws {
         let app = launch()
-        let order = app.buttons["order-burner"]
+        let order = app.buttons["burner-beige"]
         XCTAssertTrue(order.waitForExistence(timeout: patience))
         sleep(5)
         keep("01-home")
@@ -41,10 +41,10 @@ final class ShoppingTests: XCTestCase {
         XCTAssertTrue(open.waitForExistence(timeout: patience), "The burner was not added")
         sleep(1)
         keep("07-added")
-        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["back"].firstMatch.tap()
 
-        XCTAssertTrue(app.tabBars.buttons["المتجر"].waitForExistence(timeout: patience))
-        app.tabBars.buttons["المتجر"].tap()
+        XCTAssertTrue(app.buttons["tab-shop"].waitForExistence(timeout: patience))
+        app.buttons["tab-shop"].tap()
         let perfume = app.buttons["product-chanel-coromandel"]
         XCTAssertTrue(perfume.waitForExistence(timeout: patience))
         sleep(4)
@@ -105,14 +105,14 @@ final class ShoppingTests: XCTestCase {
         XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: patience))
         app.buttons["save"].tap()
         sleep(2)
-        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["back"].firstMatch.tap()
         XCTAssertTrue(app.buttons["إلغاء"].waitForExistence(timeout: patience))
         app.buttons["إلغاء"].tap()
-        app.tabBars.buttons["المفضلة"].tap()
+        app.buttons["tab-favorites"].tap()
         XCTAssertTrue(rose.waitForExistence(timeout: patience), "The saved perfume is missing")
         sleep(3)
         keep("15-favorites")
-        app.tabBars.buttons["المزيد"].tap()
+        app.buttons["tab-more"].tap()
         sleep(1)
         keep("16-more")
     }

@@ -87,7 +87,7 @@ extension StorefrontClient {
           images(first: 5) { nodes { url } }
           variants(first: 10) {
             nodes {
-              id title sku availableForSale
+              id title sku availableForSale currentlyNotInStock
               price { amount currencyCode }
               compareAtPrice { amount currencyCode }
             }
@@ -113,6 +113,7 @@ struct ProductNode: Decodable {
         let title: String
         let sku: String?
         let availableForSale: Bool
+        let currentlyNotInStock: Bool?
         let price: MoneyNode
         let compareAtPrice: MoneyNode?
     }
@@ -135,7 +136,8 @@ struct ProductNode: Decodable {
                 let before = $0.compareAtPrice?.money
                 return ProductVariant(
                     id: $0.id, title: $0.title, sku: $0.sku ?? "", price: price,
-                    compareAtPrice: before.flatMap { $0.amount > price.amount ? $0 : nil }, isAvailable: $0.availableForSale
+                    compareAtPrice: before.flatMap { $0.amount > price.amount ? $0 : nil }, isAvailable: $0.availableForSale,
+                    isSourcedAfterOrder: $0.currentlyNotInStock
                 )
             }
         )

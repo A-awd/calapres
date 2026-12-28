@@ -23,7 +23,7 @@ struct GiftCardPage: View {
                     .type(.note, Palette.quiet)
                 } else {
                     if isMissing { ProblemNote(text: "اكتب رسالة الكرت.") }
-                    Segments(options: [(false, "وجه الرسالة", "card-message"), (true, "وجه الشعار", "card-logo")], selection: $showsFront).padding(.horizontal, Space.group)
+                    Segments(options: [(false, "وجه الرسالة", "card-message"), (true, "وجه الشعار", "card-logo")], selection: $showsFront).padding(.horizontal, -Space.margin)
                     Text("ورق \(order.colour.cardColour) مع المبخرة \(order.colour.definite). قد تختلف ألوان الشاشة قليلًا عن المطبوع.")
                         .type(.note, Palette.quiet).multilineTextAlignment(.center)
                 }
@@ -163,7 +163,7 @@ private struct CardPaper: View {
     private func zone(_ line: CardLine, @ViewBuilder content: () -> some View) -> some View {
         let isOn = focus.wrappedValue == line, isBad = isMissing && line == .message
         let isEmpty = line == .to ? card.to.isEmpty : line == .from ? card.from.isEmpty : card.message.isEmpty
-        let shape = RoundedRectangle(cornerRadius: Radius.small)
+        let shape = Rectangle()
         return content().autocorrectionDisabled()
             .padding(.horizontal, Space.near).padding(.vertical, Space.tight).frame(minHeight: Size.touch)
             .background(isOn || isBad ? Palette.page.opacity(0.3) : .clear, in: shape)

@@ -7,6 +7,8 @@ struct ProductVariant: Identifiable, Hashable, Codable, Sendable {
     let price: Money
     let compareAtPrice: Money?
     let isAvailable: Bool
+    /// Sold now and bought from its source after the order (decision 0058). Unknown in catalogues kept by older versions.
+    var isSourcedAfterOrder: Bool?
 }
 
 enum ProductKind: String, Codable, Sendable {

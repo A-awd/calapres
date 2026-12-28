@@ -51,6 +51,7 @@ struct ScentNote: Hashable, Identifiable, Sendable {
         ScentNote(title: "الورد", picture: "NoteRose"), ScentNote(title: "الهيل", picture: "NoteCardamom"),
         ScentNote(title: "البنفسج", picture: "NoteViolet"), ScentNote(title: "الفلفل الوردي", picture: "NotePepper"),
         ScentNote(title: "البرقوق", picture: "NotePlum"), ScentNote(title: "التمر", picture: "NoteDate"),
+        ScentNote(title: "طحلب البلوط", picture: "NoteOakmoss"),
     ]
 
     /// Whole words only: «الورد» is not in «الفلفل الوردي».

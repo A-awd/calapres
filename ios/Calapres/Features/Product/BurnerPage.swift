@@ -11,10 +11,13 @@ struct BurnerPage: View {
     @State private var showsProblem = false
     @State private var showsShape = false
     @State private var isAdding = false
-    @State private var viewed: BurnerColour?
+    /// What the burner that has just gone into the cart cost.
+    @State private var added: Money?
+    @State private var viewed: CampaignPhoto?
+    @State private var shown: GalleryPicture?
 
     private enum Field { case text, shape }
-    private enum Place { case engraving, consent }
+    private enum Spot { case engraving, consent }
 
     private var burner: Product? { store.catalog.burner(order.colour) }
     private var piece: ProductVariant? { burner.flatMap(variant(of:)) }
@@ -22,36 +25,51 @@ struct BurnerPage: View {
 
     var body: some View {
         @Bindable var order = order
+        let pictures = GalleryPicture.all(of: order.colour)
+        let picture = shown.flatMap { pictures.contains($0) ? $0 : nil } ?? pictures[0]
         ScrollViewReader { scroll in
-            ScrollView {
+            PhotoPage(place: .page(.burner), isDark: picture.isDark, ground: picture.isDark ? Color(hex: 0x2A2A2B) : Palette.page) { min($0.width * 388 / 402, $0.height * 0.6) } picture: {
+                stage(picture)
+            } words: {
+                GalleryRow(pictures: pictures, shown: $shown)
                 VStack(alignment: .leading, spacing: 0) {
-                    picture
-                    VStack(alignment: .leading, spacing: 0) {
-                        heading
-                        colours.padding(.top, Space.close)
-                        Text("الحفر").type(.label).accessibilityAddTraits(.isHeader).padding(.top, Space.inner).id(Place.engraving)
-                        Segments(options: Self.methods, selection: $order.engraving.method).padding(.top, Space.tight)
-                        switch order.engraving.method {
-                        case .text: words
-                        case .phrase: phrases
-                        case .upload: PicturePicker(design: $order.engraving.design, isMissing: isMissing(.missingDesign))
-                        case .none: EmptyView()
-                        }
-                        cardRow
-                        if order.engraving.isActive { consent.id(Place.consent) }
-                        questions.padding(.top, Space.group)
-                    }
-                    .padding(.horizontal, Space.margin).padding(.top, Space.close).padding(.bottom, Space.group)
+                    heading
+                    colours.padding(.top, 18)
                 }
+                .padding(.horizontal, Space.margin).padding(.top, Space.inner)
+                Text("الحفر").type(.heading).accessibilityAddTraits(.isHeader).padding(.horizontal, Space.margin).padding(.top, 30).id(Spot.engraving)
+                Segments(options: Self.methods, selection: $order.engraving.method)
+                VStack(alignment: .leading, spacing: 0) {
+                    switch order.engraving.method {
+                    case .text: words
+                    case .phrase: phrases
+                    case .upload: PicturePicker(design: $order.engraving.design, isMissing: isMissing(.missingDesign))
+                    case .none: Text("المبخرة كما هي، بلا حفر.").type(.body, Palette.quiet).padding(.vertical, Space.inner)
+                    }
+                    Rule()
+                    cardRow
+                    Rule()
+                    if order.engraving.isActive {
+                        consent.id(Spot.consent)
+                        Rule()
+                    }
+                    FactRows(facts: Fact.burner(isEngraved: order.engraving.isActive))
+                    // The last fact and the first question share one rule.
+                    questions.padding(.top, -1)
+                }
+                .padding(.horizontal, Space.margin)
+                SellerSection().padding(.top, 46).padding(.bottom, Space.section)
+            } bar: { isGone in
+                ProductBar(title: "مبخرة كالابريز", product: burner, isGone: isGone)
             }
             .scrollDismissesKeyboard(.interactively)
             .pinnedStep { step(scroll) }
         }
-        .productPage(burner)
+        .productPage()
         .animation(Motion.choose, value: showsShape)
         .animation(Motion.choose, value: order.engraving.method)
         .onChange(of: order.engraving) { changed() }
-        .onChange(of: order.colour) { changed(); order.isAdded = false }
+        .onChange(of: order.colour) { changed(); order.isAdded = false; shown = nil }
         .onChange(of: order.card.isOn) { changed() }
         .onAppear { order.isAdded = false; cart.clearFailure() }
         .sheet(item: $order.sheet) { sheet in
@@ -79,25 +97,33 @@ struct BurnerPage: View {
 
     // MARK: The burner
 
-    private var picture: some View {
-        Button { viewed = order.colour } label: {
-            PageTop(height: 208) {
-                BurnerPicture(colour: order.colour).frame(width: 326).id(order.colour).transition(.opacity)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .overlay(alignment: .bottomTrailing) {
-                        Text(order.engraving.isActive ? "مثال من أعمالنا" : "الصورة مع حفر، ومبخرتك تصلك بدونه").type(.note, Palette.quiet)
-                            .dynamicTypeSize(...DynamicTypeSize.xLarge).fixedSize().padding(.bottom, Space.near)
-                    }
-            }
-            .animation(Motion.choose, value: order.colour).contentShape(.rect)
+    private func stage(_ picture: GalleryPicture) -> some View {
+        Button { viewed = photo(of: picture) } label: {
+            GalleryStage(picture: picture, bar: 104)
+                .overlay(alignment: .top) {
+                    if picture.isDark { LinearGradient(colors: [Palette.nightEnd.opacity(0.5), Palette.nightEnd.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 130) }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    Text(order.engraving.isActive ? "مثال من أعمالنا" : "الصورة مع حفر، ومبخرتك تصلك بدونه").type(.support, picture.isDark ? Color(hex: 0xE9E5E1) : Palette.quiet)
+                        .shadow(color: picture.isDark ? Palette.nightEnd : .clear, radius: 6)
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge).padding(.horizontal, Space.margin).padding(.bottom, Space.close)
+                }
+                .contentShape(.rect)
         }
         .buttonStyle(.plain).accessibilityLabel("تكبير صورة المبخرة، \(order.colour.title)")
     }
 
+    /// The whole photograph behind the part on the page.
+    private func photo(of picture: GalleryPicture) -> CampaignPhoto {
+        if case .shot(let shot) = picture { return CampaignPhoto(picture: shot.picture, colour: order.colour) }
+        return CampaignPhoto(picture: order.colour.photo, colour: order.colour)
+    }
+
     private var heading: some View {
         VStack(alignment: .leading, spacing: 0) {
-            NamePrice(name: "مبخرة كالابريز، \(order.colour.title)", price: piece?.price, before: piece?.compareAtPrice)
-            Text(order.engraving.isActive ? "مع الحفر. الشحن مجاني، وتصلك خلال 14 يومًا من تأكيد الحجز." : "بدون حفر. الشحن مجاني داخل السعودية.").type(.support, Palette.quiet)
+            Text("مبخرة كالابريز").type(.title).accessibilityAddTraits(.isHeader)
+            Text(order.engraving.isActive ? "مع الحفر. تصلك خلال 14 يومًا من تأكيد الحجز." : "بدون حفر.").type(.body, Palette.quiet)
+            PriceLine(price: piece?.price, before: piece?.compareAtPrice).padding(.top, Space.near)
         }
     }
 
@@ -111,13 +137,10 @@ struct BurnerPage: View {
                 ForEach(BurnerColour.shown, id: \.self) { colour in
                     let isOn = colour == order.colour, isOff = soldOut.contains(colour)
                     Button { order.colour = colour } label: {
-                        VStack(spacing: 2) {
-                            BurnerPicture(colour: colour).frame(height: 40).opacity(isOff ? 0.4 : 1)
-                            Text(colour.title).font(isOn ? TextRole.supportStrong.font : TextRole.support.font).foregroundStyle(isOff ? Palette.quiet : Palette.ink)
-                                .lineLimit(1).minimumScaleFactor(0.6)
+                        VStack(spacing: 6) {
+                            BurnerPicture(colour: colour).padding(.horizontal, Space.near).frame(maxWidth: .infinity).frame(height: 84).opacity(isOff ? 0.4 : 1).picked(isOn)
+                            Text(colour.title).type(isOn ? .supportStrong : .support, isOn ? Palette.ink : Palette.quiet).lineLimit(1).minimumScaleFactor(0.6)
                         }
-                        .padding(.horizontal, Space.tight).padding(.vertical, Space.near).frame(maxWidth: .infinity, minHeight: 76)
-                        .picked(isOn, ground: Palette.photo)
                     }
                     .buttonStyle(PressableStyle()).disabled(isOff)
                     .accessibilityLabel("لون المبخرة: \(colour.title)").accessibilityAddTraits(isOn ? .isSelected : [])
@@ -137,18 +160,18 @@ struct BurnerPage: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Space.close) {
                 TextField("", text: $order.engraving.text, prompt: Text("اسم أو حرف أو تاريخ").font(TextRole.body.font).foregroundStyle(Palette.quiet))
-                    .font(TextRole.label.font).foregroundStyle(Palette.engraved)
+                    .font(TextRole.label.font).foregroundStyle(Palette.ink)
                     .arabicEntry().focused($focus, equals: .text).submitLabel(.done).autocorrectionDisabled().textInputAutocapitalization(.never)
                     .accessibilityLabel("نص الحفر").accessibilityIdentifier("field-text")
                 Text(verbatim: "\(text.count) من \(Engraving.maxTextLength)").type(.note, Palette.quiet).fixedSize()
             }
             .fieldLook(isFocused: focus == .text, isBad: isMissing(.missingText))
-            .padding(.top, 6)
+            .padding(.top, 18)
             if isMissing(.missingText) { ProblemNote(text: Engraving.Problem.missingText.message).padding(.top, Space.near) }
             HStack(spacing: Space.margin) {
                 Button { showsShape.toggle() } label: {
                     HStack(spacing: Space.near) {
-                        Text("اشرح الشكل، اختياري").type(.support)
+                        Text("اشرح الشكل، اختياري").type(.body)
                         Image(systemName: showsShape ? "chevron.up" : "chevron.down").font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.quiet)
                     }
                     .frame(minHeight: Size.touch)
@@ -169,7 +192,7 @@ struct BurnerPage: View {
                     Spacer(minLength: Space.near)
                     Text(verbatim: "\(order.engraving.shape.count) من \(Engraving.maxDescriptionLength)")
                 }
-                .type(.note, Palette.quiet).padding(.top, Space.tight)
+                .type(.note, Palette.quiet).padding(.top, Space.tight).padding(.bottom, Space.close)
             }
         }
     }
@@ -188,6 +211,7 @@ struct BurnerPage: View {
             }
             if isMissing(.missingPhrase) { ProblemNote(text: Engraving.Problem.missingPhrase.message).padding(.top, Space.near) }
         }
+        .padding(.top, Space.near).padding(.bottom, Space.inner)
         .sensoryFeedback(.selection, trigger: order.engraving.phrase)
     }
 
@@ -199,11 +223,11 @@ struct BurnerPage: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline, spacing: Space.near) {
                         Text("كرت إهداء مطبوع").type(.body)
-                        Text(GiftCard.price.formatted).type(.support, Palette.quiet)
+                        Text(GiftCard.price.formatted).type(.body, Palette.quiet)
                     }
                     if order.card.isOn { Text(order.card.people ?? "عدّل الكرت").type(.support, Palette.quiet) }
                 }
-                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             }
             .buttonStyle(PressableStyle()).accessibilityHint("يفتح الكرت لتكتب فيه")
             Toggle("كرت إهداء مطبوع", isOn: Binding(
@@ -212,16 +236,15 @@ struct BurnerPage: View {
             ))
             .labelsHidden().tint(Palette.action).accessibilityIdentifier("gift-card")
         }
-        .padding(.top, Space.tight)
     }
 
     private var consent: some View {
         @Bindable var order = order
         return VStack(alignment: .leading, spacing: Space.tight) {
             ConsentBox(isOn: $order.engraving.isConfirmed, text: order.engraving.method.consent, isMissing: isMissing(.missingConsent))
-            if isMissing(.missingConsent) { ProblemNote(text: "ضع علامة على الإقرار لنضيف المبخرة.").padding(.leading, 36) }
+            if isMissing(.missingConsent) { ProblemNote(text: "ضع علامة على الإقرار لنضيف المبخرة.").padding(.leading, 38) }
         }
-        .padding(.top, Space.near)
+        .padding(.vertical, Space.inner)
     }
 
     private var questions: some View {
@@ -234,29 +257,29 @@ struct BurnerPage: View {
 
     // MARK: The step
 
+    /// «بيج، مع الحفر»
+    private var detail: String {
+        "\(order.colour.title)، \(order.engraving.isActive ? "مع الحفر" : "بدون حفر")" + (order.card.isOn ? " وكرت" : "")
+    }
+
     private var total: Money? { piece.map { order.card.isOn ? $0.price + GiftCard.price : $0.price } }
 
     @ViewBuilder private func step(_ scroll: ScrollViewProxy) -> some View {
         VStack(spacing: Space.near) {
             if let failure = cart.failure, !isAdding { FailureMessage(failure: failure) }
             if order.isAdded {
-                Label("أُضيفت المبخرة إلى سلتك", systemImage: "checkmark").type(.support)
-                Button("افتح السلة") { router.show(.cart) }.buttonStyle(.main).accessibilityIdentifier("open-cart")
+                BuyRow(price: added, detail: "", isDone: true, action: { router.show(.cart) }, id: "open-cart") { Text("افتح السلة") }
             } else if let piece, !piece.isAvailable {
-                Button("نفد هذا اللون الآن") {}.buttonStyle(.main).disabled(true)
+                BuyRow(price: piece.price, detail: order.colour.title, action: {}, id: "sold-out") { Text("نفد هذا اللون الآن") }.disabled(true)
             } else {
-                Button { add(scroll) } label: {
+                BuyRow(price: total, detail: detail, action: { add(scroll) }, id: "add-to-cart") {
                     if isAdding {
-                        HStack(spacing: Space.near) { ProgressView().tint(Palette.page); Text(order.engraving.method == .upload ? "نرفع الصورة" : "نضيف المبخرة") }
-                    } else if cart.failure != nil {
-                        Text("أعد المحاولة")
-                    } else if let total {
-                        PricedLabel(title: "أضف إلى السلة", price: total)
+                        HStack(spacing: Space.near) { ProgressView().tint(Palette.page); Text(order.engraving.method == .upload ? "نرفع الصورة" : "نضيفها") }
                     } else {
-                        Text("أضف إلى السلة")
+                        Text(cart.failure == nil ? "أضف إلى السلة" : "أعد المحاولة")
                     }
                 }
-                .buttonStyle(.main).allowsHitTesting(!isAdding).accessibilityIdentifier("add-to-cart")
+                .allowsHitTesting(!isAdding)
             }
         }
         .sensoryFeedback(.success, trigger: order.isAdded) { _, now in now }
@@ -266,7 +289,7 @@ struct BurnerPage: View {
         if let problem = order.engraving.problem {
             withAnimation(Motion.choose) {
                 showsProblem = true
-                scroll.scrollTo(problem == .missingConsent ? Place.consent : Place.engraving, anchor: .center)
+                scroll.scrollTo(problem == .missingConsent ? Spot.consent : Spot.engraving, anchor: .center)
             }
             focus = problem == .missingText ? .text : nil
             return
@@ -277,36 +300,12 @@ struct BurnerPage: View {
             defer { isAdding = false }
             if store.isEmpty { await store.refresh(force: true) }
             guard let burner else { return cart.report(store.failure ?? .unavailable) }
-            if await cart.add(burner: burner, engraving: order.engraving, card: order.card) { order.finish() }
-        }
-    }
-}
-
-/// «مبخرة كالابريز، بيج ... 399 ر.س», the first line of every product page.
-struct NamePrice: View {
-    let name: String
-    let price: Money?
-    var before: Money?
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: Space.close) {
-                title.fixedSize()
-                Spacer(minLength: Space.close)
-                cost
+            let price = total
+            if await cart.add(burner: burner, engraving: order.engraving, card: order.card) {
+                added = price
+                order.finish()
             }
-            VStack(alignment: .leading, spacing: 0) { title; cost }
         }
-    }
-
-    private var title: some View { Text(name).type(.title).accessibilityAddTraits(.isHeader) }
-
-    private var cost: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Space.near) {
-            if let before { Text(before.formatted).type(.support, Palette.quiet).strikethrough().accessibilityLabel("بدلًا من \(before.formatted)") }
-            Text(price?.formatted ?? "000 ر.س").type(.heading).redacted(reason: price == nil ? .placeholder : []).accessibilityIdentifier("price")
-        }
-        .fixedSize()
     }
 }
 
@@ -328,9 +327,8 @@ extension View {
 
     /// The place to type: filled while waiting, ringed while in use or when something is missing.
     func fieldLook(isFocused: Bool, isBad: Bool = false) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.tile)
-        return padding(.horizontal, Space.inner).padding(.vertical, Space.close).frame(minHeight: Size.main)
-            .overlay { shape.strokeBorder(isBad ? Palette.error : isFocused ? Palette.action : Palette.edge, lineWidth: isBad || isFocused ? 2 : 1.5) }
+        padding(.horizontal, 14).padding(.vertical, Space.close).frame(minHeight: 54)
+            .overlay { Rectangle().strokeBorder(isBad ? Palette.error : isFocused ? Palette.ink : Palette.edge, lineWidth: isBad || isFocused ? 2 : 1) }
     }
 }
 
@@ -365,11 +363,11 @@ private struct PicturePicker: View {
         VStack(alignment: .leading, spacing: 0) {
             if let design, let image = UIImage(data: design.data) {
                 Image(uiImage: image).resizable().scaledToFit().padding(Space.margin).frame(maxWidth: .infinity).frame(height: 136)
-                    .background(Palette.photo, in: .rect(cornerRadius: Radius.tile)).accessibilityLabel("صورتك المرفقة")
+                    .overlay { Rectangle().strokeBorder(Palette.rule, lineWidth: 1) }.accessibilityLabel("صورتك المرفقة")
                 HStack(spacing: Space.margin) {
                     Text("صورتك المرفقة").type(.support)
                     Spacer(minLength: 0)
-                    picker { Text("غيّرها").type(.supportStrong, Palette.action).frame(minWidth: Size.touch, minHeight: Size.touch) }
+                    picker { Text("غيّرها").underline().type(.supportStrong).frame(minWidth: Size.touch, minHeight: Size.touch) }
                     LinkButton("أزلها") { self.design = nil; picked = nil }
                 }
                 Text("نرفعها مع طلبك، ونحذف منها بيانات الموقع.").type(.note, Palette.quiet)
@@ -380,8 +378,7 @@ private struct PicturePicker: View {
                         Text(isUnreadable ? "اختر صورة أخرى" : "اختر صورة من جهازك").type(.label)
                     }
                     .frame(maxWidth: .infinity, minHeight: 136)
-                    .background(isUnreadable || isMissing ? Palette.page : Palette.field, in: .rect(cornerRadius: Radius.tile))
-                    .overlay { RoundedRectangle(cornerRadius: Radius.tile).strokeBorder(isUnreadable || isMissing ? Palette.error : .clear, lineWidth: 2) }
+                    .overlay { Rectangle().strokeBorder(isUnreadable || isMissing ? Palette.error : Palette.edge, lineWidth: isUnreadable || isMissing ? 2 : 1) }
                 }
                 Group {
                     if isUnreadable {

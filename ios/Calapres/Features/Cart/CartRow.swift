@@ -11,7 +11,7 @@ struct CartRow: View {
     private var perfume: Product? { product.flatMap { $0.kind == .burner ? nil : $0 } }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: Space.inner) {
             picture
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).type(.label, line.isSoldOut ? Palette.quiet : Palette.ink)
@@ -23,15 +23,15 @@ struct CartRow: View {
                     // At the largest text sizes the count goes under the price instead of squeezing it.
                     let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.near)) : AnyLayout(HStackLayout(spacing: Space.near))
                     layout {
-                        Text(line.price.formatted).type(.label).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(line.price.formatted).type(.item).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
                         if line.isGiftCard { removeCard } else { stepper }
                     }
                     if store.shortage(of: line) == .notEnough { ProblemNote(text: "لا تتوفر كمية أكبر الآن.").padding(.top, Space.near) }
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
         }
-        .padding(.vertical, 14)
+        .padding(.vertical, Space.close)
         .allowsHitTesting(!store.isWorking)
     }
 
@@ -46,22 +46,18 @@ struct CartRow: View {
     @ViewBuilder private var picture: some View {
         if line.isGiftCard {
             let colour = BurnerColour.allCases.first { $0.cardColour == line.value("_لون الكرت") } ?? .beige
-            Palette.photo
-                .overlay {
-                    colour.paper.frame(width: 60, height: 84).shadow(color: Palette.ink.opacity(0.16), radius: 4, y: 3)
-                        .overlay { Image(.monogram).resizable().scaledToFit().frame(height: 28).foregroundStyle(colour.paperInk) }
-                }
-                .frame(width: 104, height: 120).clipShape(.rect(cornerRadius: Radius.tile)).accessibilityHidden(true)
+            colour.paper.overlay { Image(.monogram).resizable().scaledToFit().frame(height: 40).foregroundStyle(colour.paperInk) }
+                .frame(width: 96, height: 112).accessibilityHidden(true)
         } else if let product {
-            let tile = ProductPicture(product: product, detail: .small).frame(width: 104, height: 120)
+            let tile = ProductPicture(product: product, detail: .small).frame(width: 96, height: 112)
             if product.kind == .burner {
                 tile
             } else {
                 Button { router.open(.perfume(product)) } label: { tile }.buttonStyle(PressableStyle()).accessibilityLabel("افتح \(product.editionTitle)")
             }
         } else {
-            Palette.photo.overlay { if let url = line.imageURL { StoreImage(url: url, width: 104) } }
-                .frame(width: 104, height: 120).clipShape(.rect(cornerRadius: Radius.tile)).accessibilityHidden(true)
+            Palette.photo.overlay { if let url = line.imageURL { StoreImage(url: url, width: 96) } }
+                .frame(width: 96, height: 112).clipShape(.rect).accessibilityHidden(true)
         }
     }
 
@@ -75,7 +71,7 @@ struct CartRow: View {
         } else if let text = line.engravedText {
             HStack(alignment: .firstTextBaseline, spacing: Space.tight) {
                 Text("الحفر:").type(.support, Palette.quiet)
-                Text(text).type(.supportStrong, Palette.engraved).accessibilityIdentifier("engraved-text")
+                Text(text).type(.supportStrong, Palette.ink).accessibilityIdentifier("engraved-text")
             }
             if let shape = line.value("الشكل المطلوب") { Text(shape).type(.support, Palette.quiet).lineLimit(2) }
         } else if line.isEngraved {
@@ -88,7 +84,7 @@ struct CartRow: View {
     }
 
     private var removeCard: some View {
-        Button { change(to: 0) } label: { RoundIcon(symbol: "trash") }
+        Button { change(to: 0) } label: { BarIcon(symbol: "trash").overlay { Rectangle().strokeBorder(Palette.rule, lineWidth: 1) } }
             .buttonStyle(PressableStyle()).accessibilityLabel("إزالة الكرت").accessibilityIdentifier("remove-line")
     }
 
@@ -112,17 +108,17 @@ struct CartRow: View {
             step(line.quantity == 1 ? "trash" : "minus", line.quantity == 1 ? "إزالة \(title)" : "تقليل الكمية", line.quantity - 1)
                 .accessibilityIdentifier(line.quantity == 1 ? "remove-line" : "fewer")
             Group {
-                if store.changingLineID == line.id { ProgressView() } else { Text(verbatim: "\(line.quantity)").type(.label) }
+                if store.changingLineID == line.id { ProgressView() } else { Text(verbatim: "\(line.quantity)").type(.item) }
             }
             .frame(minWidth: 24).accessibilityLabel("الكمية \(line.quantity)")
             step("plus", "زيادة الكمية", line.quantity + 1).accessibilityIdentifier("more")
         }
-        .background(Palette.field, in: .capsule)
+        .overlay { Rectangle().strokeBorder(Palette.rule, lineWidth: 1) }
         .sensoryFeedback(.selection, trigger: line.quantity)
     }
 
     private func step(_ symbol: String, _ label: String, _ quantity: Int) -> some View {
-        Button { change(to: quantity) } label: { RoundIcon(symbol: symbol, look: .plain) }.buttonStyle(PressableStyle()).accessibilityLabel(label)
+        Button { change(to: quantity) } label: { BarIcon(symbol: symbol) }.buttonStyle(PressableStyle()).accessibilityLabel(label)
     }
 
     private func change(to quantity: Int) { Task { await store.setQuantity(quantity, of: line) } }

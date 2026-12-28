@@ -18,15 +18,27 @@ struct CartView: View {
                             CartRow(line: line)
                             Rule()
                         }
-                        summary(cart).padding(.top, Space.margin)
+                        sums(cart).padding(.top, 14)
                     }
                     .padding(.horizontal, Space.margin).padding(.bottom, Space.group)
                 }
                 .refreshable { await store.restore() }
-                .pinnedStep { VStack(spacing: Space.close) { news; step(cart) } }
+                .pinnedStep {
+                    VStack(spacing: Space.near) {
+                        news
+                        total(cart)
+                        step(cart)
+                        Text("العنوان وطريقة الدفع في الخطوة التالية.").type(.note, Palette.quiet)
+                    }
+                }
+                .pageHeader("السلة") { Text(Count.pieces(store.count)).type(.body, Palette.quiet).fixedSize() }
             } else {
-                ScrollView {
-                    EmptyPage(symbol: "bag", title: "سلّتك فارغة", text: "اختر عطرًا، أو مبخرة عليها اسمك.", button: "تصفّح المتجر") { router.shop(.perfumes) }
+                PhotoPage(place: .tab(.cart), ground: Color(hex: 0x2A2A2B)) { min($0.width * 470 / 402, $0.height * 0.56) } picture: {
+                    ShotPicture(.emptyCart)
+                } words: {
+                    EmptyWords(title: "سلّتك فارغة", text: "اختر عطرًا، أو مبخرة عليها اسمك.", button: "تصفّح المتجر") { router.shop(.perfumes) }
+                } bar: { _ in
+                    EmptyView()
                 }
                 .safeAreaInset(edge: .bottom) { news.padding(Space.margin) }
             }
@@ -34,7 +46,6 @@ struct CartView: View {
         .background(Palette.page)
         .animation(Motion.choose, value: store.removed)
         .animation(Motion.choose, value: checkoutFailed)
-        .pageHeader("السلة") { if !store.isEmpty { Text(Count.pieces(store.count)).type(.support, Palette.quiet).fixedSize() } }
         .task(id: store.removed) {
             guard store.removed != nil else { return }
             try? await Task.sleep(for: .seconds(8))
@@ -74,26 +85,25 @@ struct CartView: View {
         return product.flatMap { $0.kind == .burner ? nil : $0.editionTitle } ?? line.shortTitle
     }
 
-    private func summary(_ cart: Cart) -> some View {
+    private func sums(_ cart: Cart) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("ملخص الطلب").type(.label).accessibilityAddTraits(.isHeader).padding(.bottom, Space.tight)
             row("المنتجات", cart.discount.map { cart.total + $0 }?.formatted ?? cart.total.formatted)
             if let discount = cart.discount { row("الخصم", discount.formatted) }
             row("الشحن داخل السعودية", "مجاني")
-            Rule().padding(.top, Space.near)
-            HStack {
-                Text("الإجمالي").type(.heading)
-                Spacer(minLength: Space.close)
-                if store.isWorking {
-                    HStack(spacing: Space.near) { ProgressView(); Text("نحدّث السلة").type(.support, Palette.quiet) }
-                } else {
-                    Text(cart.total.formatted).type(.heading).accessibilityIdentifier("cart-total")
-                }
-            }
-            .frame(minHeight: 48)
-            Text("العنوان وطريقة الدفع في الخطوة التالية.").type(.support, Palette.quiet)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func total(_ cart: Cart) -> some View {
+        HStack(spacing: Space.close) {
+            Text("الإجمالي")
+            Spacer(minLength: 0)
+            if store.isWorking {
+                HStack(spacing: Space.near) { ProgressView(); Text("نحدّث السلة").type(.support, Palette.quiet) }
+            } else {
+                Text(cart.total.formatted).accessibilityIdentifier("cart-total")
+            }
+        }
+        .font(.custom("CalapresText-Medium", size: 19, relativeTo: .headline)).foregroundStyle(Palette.ink).frame(minHeight: 29)
     }
 
     private func row(_ title: String, _ value: String) -> some View {

@@ -1,21 +1,33 @@
 import SwiftUI
 
-/// The three campaign photographs, one per colour, as close as the customer likes.
+/// One campaign photograph, whole.
+struct CampaignPhoto: Hashable, Identifiable {
+    let picture: ImageResource
+    let colour: BurnerColour
+    var id: Self { self }
+
+    static let all: [CampaignPhoto] = [
+        .init(picture: .campaignBeige, colour: .beige), .init(picture: .burnerBeige, colour: .beige), .init(picture: .campaignServe, colour: .beige),
+        .init(picture: .campaignWhite, colour: .white), .init(picture: .burnerWhite, colour: .white), .init(picture: .burnerGray, colour: .gray)
+    ]
+}
+
+/// The campaign's photographs of the burner, as close as the customer likes.
 struct PhotoViewer: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var shown: BurnerColour
+    @State private var shown: CampaignPhoto
 
-    init(first: BurnerColour) { _shown = State(initialValue: first) }
+    init(first: CampaignPhoto) { _shown = State(initialValue: first) }
 
-    private static let all: [BurnerColour] = [.beige, .white, .gray]
+    private static let all = CampaignPhoto.all
 
     var body: some View {
         ZStack {
             Palette.night.ignoresSafeArea()
             TabView(selection: $shown) {
-                ForEach(Self.all) { colour in
-                    ZoomableImage(image: UIImage(resource: colour.photo)).ignoresSafeArea().tag(colour)
-                        .accessibilityElement().accessibilityLabel("المبخرة، \(colour.title)").accessibilityAddTraits(.isImage)
+                ForEach(Self.all) { photo in
+                    ZoomableImage(image: UIImage(resource: photo.picture)).ignoresSafeArea().tag(photo)
+                        .accessibilityElement().accessibilityLabel("المبخرة، \(photo.colour.title)").accessibilityAddTraits(.isImage)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never)).ignoresSafeArea()
@@ -31,7 +43,7 @@ struct PhotoViewer: View {
                     .accessibilityLabel("إغلاق").accessibilityIdentifier("close")
                 }
                 Spacer()
-                Text(verbatim: "\(shown.name)، مثال من أعمالنا").type(.support, Palette.page).frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: "\(shown.colour.name)، مثال من أعمالنا").type(.support, Palette.page).frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 60).background { LinearGradient(colors: [.clear, Palette.night.opacity(0.85)], startPoint: .top, endPoint: .bottom).padding(.horizontal, -Space.margin).ignoresSafeArea().allowsHitTesting(false) }
             }
             .padding(.horizontal, Space.margin)

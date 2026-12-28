@@ -9,11 +9,19 @@ struct FavoritesView: View {
         let products = favorites.products(in: store.catalog)
         ScrollView {
             if !products.isEmpty {
-                ProductGrid(products: products).padding(.horizontal, Space.margin).padding(.top, Space.near).padding(.bottom, Space.group)
+                ProductGrid(products: products)
             } else if store.isEmpty, !favorites.handles.isEmpty {
-                if store.failure != nil, !store.isLoading { ShopFailure().padding(.top, Space.block) } else { WaitingGrid(count: 4).padding(.horizontal, Space.margin) }
+                if store.failure != nil, !store.isLoading { ShopFailure() } else { WaitingGrid(count: 4) }
             } else {
-                EmptyPage(symbol: "heart", title: "لم تحفظ شيئًا بعد", text: "المس القلب على أي منتج لتجده هنا.", button: "تصفّح المتجر") { router.shop(.perfumes) }
+                VStack(alignment: .leading, spacing: Space.margin) {
+                    Text("لم تحفظ شيئًا بعد. المس القلب على أي منتج لتجده هنا.").type(.body, Palette.quiet)
+                    Button("تصفّح المتجر") { router.shop(.perfumes) }.buttonStyle(.main)
+                    if !store.isEmpty { Text("ابدأ من هنا").type(.heading).accessibilityAddTraits(.isHeader).padding(.top, Space.margin) }
+                }
+                .padding(.horizontal, Space.margin).frame(maxWidth: .infinity, alignment: .leading)
+                if !store.isEmpty {
+                    ProductGrid(products: Array(store.catalog.perfumes.filter { $0.isAvailable && $0.kind == .perfume }.prefix(4))).padding(.top, Space.close)
+                }
             }
         }
         .background(Palette.page)

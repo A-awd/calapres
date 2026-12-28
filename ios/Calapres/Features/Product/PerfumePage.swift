@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One perfume, laid out exactly like the burner's page: picture, name and price, choices, facts, one button.
+/// One perfume, laid out like the burner's page: pictures, name and price, choices, what to know before paying, and one button.
 struct PerfumePage: View {
     @Environment(CatalogStore.self) private var store
     @Environment(CartStore.self) private var cart
@@ -10,6 +10,7 @@ struct PerfumePage: View {
     @State private var chosenID: String?
     @State private var isAdding = false
     @State private var addedID: String?
+    @State private var shown: GalleryPicture?
 
     /// Prices may be refreshed while the page is open.
     private var current: Product { store.catalog.product(handle: product.handle) ?? product }
@@ -18,47 +19,39 @@ struct PerfumePage: View {
     }
 
     var body: some View {
-        let details = current.details
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                PageTop(height: 292) { BottlePicture(product: current, detail: .page, fill: 0.92) }
-                    .accessibilityElement().accessibilityLabel("صورة \(current.editionTitle)").accessibilityAddTraits(.isImage)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(current.houseTitle).type(.support, Palette.quiet)
-                    NamePrice(name: current.editionTitle, price: variant?.price, before: variant?.compareAtPrice)
-                    if let latin = current.latinTitle { Text(latin).type(.latin, Palette.quiet) }
-                    if current.variants.count > 1 {
-                        Text("الحجم").type(.label).accessibilityAddTraits(.isHeader).padding(.top, Space.close)
-                        sizes.padding(.top, 6)
-                    }
-                    VStack(spacing: 0) {
-                        if current.variants.count == 1 { fact("الحجم", variant?.title) }
-                        fact("الطابع", details.note(named: "الطابع العطري"))
-                        fact("أبرز النفحات", details.note(named: "أبرز النفحات"))
-                        fact("التركيز", details.note(named: "التركيز"))
-                        fact("الشحن", "مجاني داخل السعودية")
-                        Rule()
-                    }
-                    .padding(.top, 14)
-                    if !details.paragraphs.isEmpty {
-                        VStack(alignment: .leading, spacing: Space.near) {
-                            Text("عن العطر").type(.label).accessibilityAddTraits(.isHeader)
-                            ForEach(details.paragraphs, id: \.self) { Text($0).type(.body) }
-                        }
-                        .padding(.top, Space.margin)
-                    }
-                    if let scene = StudioMedia.scene(for: current) {
-                        Color.clear.aspectRatio(402 / 480, contentMode: .fit).overlay { Photo(resource: scene) }
-                            .clipShape(.rect(cornerRadius: Radius.banner)).padding(.top, Space.margin).accessibilityHidden(true)
-                    }
-                    related
+        let details = current.details, pictures = GalleryPicture.all(of: current)
+        let picture = shown ?? pictures[0]
+        PhotoPage(place: .page(.perfume(product)), isDark: false) { min($0.width * (pictures.count > 1 ? 462 : 430) / 402, $0.height * 0.7) } picture: {
+            GalleryStage(picture: picture, bar: 104)
+                .overlay(alignment: .top) {
+                    if case .shot = picture { LinearGradient(colors: [Palette.page.opacity(0.75), Palette.page.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 130) }
                 }
-                .padding(.horizontal, Space.margin).padding(.top, Space.close).padding(.bottom, Space.group)
+                .accessibilityElement().accessibilityLabel("صورة \(current.editionTitle)").accessibilityAddTraits(.isImage)
+        } words: {
+            GalleryRow(pictures: pictures, shown: $shown)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(current.houseLatin).type(.latin)
+                Text(current.editionTitle).type(.title).accessibilityAddTraits(.isHeader)
+                Text(verbatim: summary(details)).type(.body, Palette.quiet)
+                PriceLine(price: variant?.price, before: variant?.compareAtPrice).padding(.top, 10)
+                if current.variants.count > 1 { sizes.padding(.top, Space.inner).padding(.bottom, Space.near) }
+                FactRows(facts: Fact.perfume(isSourced: variant?.isSourcedAfterOrder ?? false)).padding(.top, Space.near)
             }
+            .padding(.horizontal, Space.margin).padding(.top, Space.inner)
+            scent(details)
+            related
+            SellerSection().padding(.top, 46).padding(.bottom, Space.section)
+        } bar: { isGone in
+            ProductBar(title: current.editionTitle, product: current, isGone: isGone)
         }
         .pinnedStep { step }
-        .productPage(current)
+        .productPage()
         .onDisappear { cart.clearFailure() }
+    }
+
+    /// «الورد، البنفسج، طحلب البلوط، 100 مل»
+    private func summary(_ details: ProductDescription) -> String {
+        [details.note(named: "أبرز النفحات") ?? details.note(named: "الطابع العطري"), variant?.title].compactMap { $0 }.joined(separator: "، ")
     }
 
     private var sizes: some View {
@@ -67,11 +60,10 @@ struct PerfumePage: View {
                 let isOn = option.id == variant?.id
                 Button { withAnimation(Motion.choose) { chosenID = option.id; addedID = nil } } label: {
                     VStack(spacing: 0) {
-                        Text(option.title).font((isOn ? TextRole.supportStrong : .support).font).foregroundStyle(option.isAvailable ? Palette.ink : Palette.quiet)
-                        if !option.isAvailable { Text("نفد الآن").type(.note, Palette.quiet) }
+                        Text(option.title).font((isOn ? TextRole.item : .body).font).foregroundStyle(option.isAvailable ? Palette.ink : Palette.quiet)
+                        Text(verbatim: option.isAvailable ? option.price.formatted : "نفد الآن").type(.note, Palette.quiet)
                     }
-                    .padding(.horizontal, Space.near).frame(maxWidth: .infinity, minHeight: 48)
-                    .picked(isOn, ground: isOn ? Palette.page : Palette.field)
+                    .padding(Space.near).frame(maxWidth: .infinity, minHeight: 60).picked(isOn)
                 }
                 .buttonStyle(PressableStyle()).disabled(!option.isAvailable).accessibilityAddTraits(isOn ? .isSelected : [])
             }
@@ -79,54 +71,59 @@ struct PerfumePage: View {
         .sensoryFeedback(.selection, trigger: chosenID)
     }
 
-    @ViewBuilder private func fact(_ label: String, _ value: String?) -> some View {
-        if let value {
-            VStack(spacing: 0) {
-                Rule()
-                HStack(alignment: .firstTextBaseline, spacing: Space.close) {
-                    Text(label).type(.body, Palette.quiet).fixedSize()
-                    Text(value).type(.body).multilineTextAlignment(.trailing).frame(maxWidth: .infinity, alignment: .trailing)
+    @ViewBuilder private func scent(_ details: ProductDescription) -> some View {
+        let notes = ScentNote.all.filter { $0.isIn(current) }
+        if !details.paragraphs.isEmpty || !notes.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("رائحته").type(.heading).accessibilityAddTraits(.isHeader).padding(.bottom, Space.near)
+                ForEach(details.paragraphs, id: \.self) { Text($0).type(.body).padding(.bottom, Space.near) }
+                if !notes.isEmpty {
+                    HStack(alignment: .top, spacing: Space.near) {
+                        ForEach(notes.prefix(3)) { NotePicture(note: $0) }
+                        // One or two pictures keep the size that three would have.
+                        ForEach(0..<max(0, 3 - notes.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity).frame(height: 1) }
+                    }
+                    .padding(.top, 10)
                 }
-                .padding(.vertical, 6).frame(minHeight: 46)
+                let more = [("الطابع", details.note(named: "الطابع العطري")), ("التركيز", details.note(named: "التركيز"))].compactMap { label, value in value.map { "\(label): \($0)" } }
+                if !more.isEmpty { Text(verbatim: more.joined(separator: "\n")).type(.support, Palette.quiet).padding(.top, Space.inner) }
             }
-            .accessibilityElement(children: .combine)
+            .padding(.horizontal, Space.margin).padding(.top, 40)
         }
     }
 
     @ViewBuilder private var related: some View {
-        let family = store.catalog.perfumes.filter { $0.id != current.id && $0.isAvailable && !$0.families.isDisjoint(with: current.families) }
-        if !family.isEmpty {
-            SectionHead(title: "من العائلة نفسها").padding(.top, Space.margin).padding(.bottom, Space.tight)
-            ProductGrid(products: Array(family.prefix(4)))
+        let others = store.catalog.perfumes.filter { $0.id != current.id && $0.isAvailable && $0.kind == .perfume }
+        let close = others.filter { !$0.families.isDisjoint(with: current.families) }
+        let shelf = Array((close + others.filter { !close.contains($0) }).prefix(4))
+        if !shelf.isEmpty {
+            SectionHead(title: "عطور أخرى", link: "كل العطور", id: "other-perfumes") { router.shop(.perfumes) }.padding(.top, 46).padding(.bottom, Space.inner)
+            ProductGrid(products: shelf, showsHearts: false)
         }
     }
 
     @ViewBuilder private var step: some View {
-        VStack(spacing: Space.near) {
+        VStack(alignment: .leading, spacing: Space.near) {
             if let failure = cart.failure, !isAdding {
                 ProblemNote(text: failure == .offline ? "لا يوجد اتصال بالإنترنت، ولم يُضف بعد." : failure.errorDescription ?? "")
-            } else if addedID != nil {
-                Label("أُضيف إلى السلة", systemImage: "checkmark").type(.support).transition(.opacity)
             }
             if !current.isAvailable {
                 let isSaved = favorites.contains(current)
-                Text("نفد الآن").type(.support, Palette.quiet)
-                Button { favorites.toggle(current) } label: { Label(isSaved ? "محفوظ في المفضلة" : "احفظه في المفضلة", systemImage: isSaved ? "heart.fill" : "heart") }
-                    .buttonStyle(.main(.soft))
+                BuyRow(price: variant?.price, detail: "نفد الآن", action: { favorites.toggle(current) }, id: "save-sold-out") {
+                    Text(isSaved ? "محفوظ في المفضلة" : "احفظه في المفضلة")
+                }
             } else {
-                Button {
+                BuyRow(price: variant?.price, detail: "\(current.editionTitle)، \(variant?.title ?? "")", isDone: addedID != nil, action: {
                     if addedID != nil { return router.show(.cart) }
                     Task { await add() }
-                } label: {
+                }, id: addedID == nil ? "add-to-cart" : "open-cart") {
                     if isAdding {
-                        HStack(spacing: Space.near) { ProgressView().tint(Palette.page); Text("نضيفه إلى السلة") }
-                    } else if addedID != nil {
-                        Text("افتح السلة")
-                    } else if let variant {
-                        PricedLabel(title: cart.failure == nil ? "أضف إلى السلة" : "أعد المحاولة", price: variant.price)
+                        HStack(spacing: Space.near) { ProgressView().tint(Palette.page); Text("نضيفه") }
+                    } else {
+                        Text(addedID != nil ? "افتح السلة" : cart.failure == nil ? "أضف إلى السلة" : "أعد المحاولة")
                     }
                 }
-                .buttonStyle(.main).allowsHitTesting(!isAdding).accessibilityIdentifier(addedID == nil ? "add-to-cart" : "open-cart")
+                .allowsHitTesting(!isAdding)
             }
         }
         .sensoryFeedback(.success, trigger: addedID) { _, now in now != nil }

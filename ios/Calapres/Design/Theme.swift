@@ -2,21 +2,24 @@ import SwiftUI
 
 /// The approved design tokens. Quiet colours darken when the customer asks the phone for more contrast.
 enum Palette {
-    static let page = Color(hex: 0xFFFEFA)
-    static let photo = Color(hex: 0xF6F5F1)
-    static let field = Color(hex: 0xF2EDE4)
-    /// The ground under the burner on the first screen.
-    static let sand = Color(hex: 0xE9DFD0)
-    static let rule = Color(hex: 0xE6DFD7, contrast: 0x8A776C)
-    static let edge = Color(hex: 0x8A776C, contrast: 0x5C4E46)
-    static let quiet = Color(hex: 0x70665F, contrast: 0x4C433D)
-    static let ink = Color(hex: 0x231D1A)
-    static let night = Color(hex: 0x17130F)
-    /// Only for the words that will be engraved.
-    static let engraved = Color(hex: 0x44271B)
-    static let action = Color(hex: 0x512131)
-    static let actionPressed = Color(hex: 0x361523)
+    static let page = Color(hex: 0xFFFFFF)
+    /// The shelf's ground; bottles stand on the page itself.
+    static let photo = Color(hex: 0xFFFFFF)
+    static let field = Color(hex: 0xF4F3F2)
+    static let rule = Color(hex: 0xE3E1DF, contrast: 0x7D7977)
+    static let edge = Color(hex: 0x8A8684, contrast: 0x4A4746)
+    static let quiet = Color(hex: 0x686564, contrast: 0x454241)
+    static let ink = Color(hex: 0x1C1B1B)
+    static let action = Color(hex: 0x1C1B1B)
+    static let actionPressed = Color(hex: 0x454241)
     static let error = Color(hex: 0xA3331C)
+    /// The dark part of a page: who the customer buys from.
+    static let night = Color(hex: 0x262627)
+    static let nightInk = Color(hex: 0xF5F3F0)
+    static let nightQuiet = Color(hex: 0xBDB8B4, contrast: 0xE4E0DC)
+    static let nightRule = Color(hex: 0x454445, contrast: 0xA5A1A0)
+    /// Where a dark photograph ends under white words.
+    static let nightEnd = Color(hex: 0x181717)
 }
 
 extension Color {
@@ -32,15 +35,11 @@ extension Color {
 
 enum Space {
     static let tight: CGFloat = 4, near: CGFloat = 8, close: CGFloat = 12, inner: CGFloat = 16
-    static let margin: CGFloat = 16, group: CGFloat = 24, section: CGFloat = 32, block: CGFloat = 48
-}
-
-enum Radius {
-    static let small: CGFloat = 10, tile: CGFloat = 12, main: CGFloat = 14, banner: CGFloat = 16, sheet: CGFloat = 34
+    static let margin: CGFloat = 20, group: CGFloat = 24, section: CGFloat = 32, block: CGFloat = 48
 }
 
 enum Size {
-    static let touch: CGFloat = 44, main: CGFloat = 54, ring: CGFloat = 26
+    static let touch: CGFloat = 44, main: CGFloat = 52, bar: CGFloat = 48
 }
 
 enum Motion {
@@ -50,55 +49,52 @@ enum Motion {
 }
 
 /// Every text role in the app. All of them follow the phone's text size.
+/// Markazi Text names things, Calapres Text (IBM Plex Sans Arabic with Rubik's digits) says the rest, and Bodoni Moda is for the houses.
 enum TextRole {
-    case title, heading, label, item, body, support, supportStrong, note, latin, proof
+    case title, banner, heading, price, label, item, body, support, supportStrong, note, latin
 
     fileprivate var spec: (name: String, size: CGFloat, line: CGFloat, style: Font.TextStyle) {
         switch self {
-        case .title: ("Rubik-Medium", 24, 33, .title)
-        case .heading: ("Rubik-Medium", 20, 28, .title3)
-        case .label: ("Rubik-Medium", 17, 24, .headline)
-        case .item: ("Rubik-Medium", 16, 24, .callout)
-        case .body: ("Rubik-Regular", 16, 25, .callout)
-        case .support: ("Rubik-Regular", 15, 23, .subheadline)
-        case .supportStrong: ("Rubik-Medium", 15, 23, .subheadline)
-        case .note: ("Rubik-Regular", 13, 19, .footnote)
-        case .proof: ("Rubik-Medium", 56, 76, .largeTitle)
-        case .latin: ("BodoniModa-Regular", 17, 22, .body)
+        case .title: ("MarkaziText-Medium", 46, 50, .largeTitle)
+        case .banner: ("MarkaziText-Medium", 38, 42, .title)
+        case .heading: ("MarkaziText-Medium", 36, 40, .title)
+        case .price: ("CalapresText-Medium", 24, 34, .title2)
+        case .label: ("CalapresText-Medium", 17, 26, .headline)
+        case .item: ("CalapresText-Medium", 16, 25, .callout)
+        case .body: ("CalapresText-Regular", 16, 25, .callout)
+        case .support: ("CalapresText-Regular", 14, 21, .subheadline)
+        case .supportStrong: ("CalapresText-Medium", 15, 22, .subheadline)
+        case .note: ("CalapresText-Regular", 13, 19, .footnote)
+        case .latin: ("BodoniModa-Regular", 16, 21, .callout)
         }
     }
 
     var font: Font { .custom(spec.name, size: spec.size, relativeTo: spec.style) }
-    /// Rubik's own line is 1.185 of its size; the rest is added between lines.
-    fileprivate var leading: CGFloat { max(0, spec.line - spec.size * 1.185) }
+
+    /// The typeface's own line is a part of its size; the rest is added between lines, or taken away around large words.
+    fileprivate var leading: CGFloat {
+        let own: CGFloat = switch self {
+        case .title, .banner, .heading: 1.2
+        case .latin: 1.52
+        default: 1.5
+        }
+        return spec.line - spec.size * own
+    }
 }
 
 extension View {
     func type(_ role: TextRole, _ colour: Color = Palette.ink) -> some View {
         // Half of the extra line goes above and half below, so stacked texts keep the same rhythm as wrapped ones.
-        font(role.font).lineSpacing(role.leading).foregroundStyle(colour).padding(.vertical, role.leading / 2)
+        font(role.font).lineSpacing(max(0, role.leading)).foregroundStyle(colour).padding(.vertical, role.leading / 2)
     }
 }
 
-/// The system's own bars, set in the brand's typeface.
+/// The system's own bars, on the sheets that have one, set in the brand's typeface.
 @MainActor
 enum SystemBars {
     static func useBrandType() {
-        func font(_ name: String, _ size: CGFloat, _ style: UIFont.TextStyle) -> UIFont {
-            UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(name: name, size: size) ?? .preferredFont(forTextStyle: style), maximumPointSize: size * 1.6)
-        }
-        let ink = UIColor(Palette.ink)
-        UINavigationBar.appearance().largeTitleTextAttributes = [.font: font("Rubik-Medium", 24, .title1), .foregroundColor: ink]
-        UINavigationBar.appearance().titleTextAttributes = [.font: font("Rubik-Medium", 17, .headline), .foregroundColor: ink]
-        let title: [NSAttributedString.Key: Any] = [.font: UIFont(name: "Rubik-Medium", size: 11) ?? .systemFont(ofSize: 11)]
-        let tabs = UITabBarAppearance()
-        for items in [tabs.stackedLayoutAppearance, tabs.inlineLayoutAppearance, tabs.compactInlineLayoutAppearance] {
-            for state in [items.normal, items.selected] {
-                state.badgeBackgroundColor = UIColor(Palette.action)
-                state.titleTextAttributes.merge(title) { _, new in new }
-            }
-        }
-        UITabBar.appearance().standardAppearance = tabs
-        UITabBar.appearance().scrollEdgeAppearance = tabs
+        let base = UIFont(name: "CalapresText-Medium", size: 17) ?? .preferredFont(forTextStyle: .headline)
+        let font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: base, maximumPointSize: 27)
+        UINavigationBar.appearance().titleTextAttributes = [.font: font, .foregroundColor: UIColor(Palette.ink)]
     }
 }
