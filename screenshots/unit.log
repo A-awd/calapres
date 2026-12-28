@@ -1,0 +1,127 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Calapres.xcodeproj -scheme Calapres -destination id=5BE88E82-DDE6-4997-8300-42700B0FD914 -derivedDataPath build "-only-testing:CalapresTests"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  ShopifyCheckoutKit: https://github.com/Shopify/checkout-kit @ 4.2.1
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:5BE88E82-DDE6-4997-8300-42700B0FD914, OS:26.5, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:5BE88E82-DDE6-4997-8300-42700B0FD914, OS:26.5, name:iPhone 17 Pro Max }
+Test Suite 'All tests' started at 2026-12-28 08:24:57.865.
+Test Suite 'All tests' passed at 2026-12-28 08:24:57.866.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64-apple-ios13.0-simulator
+◇ Suite EngravingTests started.
+◇ Suite ScentNoteTests started.
+◇ Suite BottleTests started.
+◇ Suite ProductTests started.
+◇ Suite SearchTests started.
+◇ Suite LiveStoreTests started.
+◇ Suite CartTests started.
+◇ Suite UploadTests started.
+◇ Suite LetterReviewTests started.
+◇ Suite MoneyTests started.
+◇ Suite GiftCardTests started.
+◇ Test matchesWholeWordsOnly() started.
+◇ Test storesWhatTheWorkshopReads() started.
+◇ Test returningToNoneClearsEverything() started.
+◇ Test ordinaryTextIsNotFlagged() started.
+◇ Test phraseKeepsItsOccasion() started.
+◇ Test needsTextThenConsent() started.
+◇ Test anyEditWithdrawsConsent() started.
+◇ Test finds(query:) started.
+◇ Test forgivesArabicSpelling() started.
+◇ Test readsTheDescription() started.
+◇ Test splitsBothNames() started.
+◇ Test knowsTheBurnerVariants() started.
+◇ Test filtersAndSorts() started.
+◇ Test countsInArabic(count:words:) started.
+◇ Test findsWhatIsSoldOut() started.
+◇ Test picturesAreResizedAndCarryNoMetadata() started.
+◇ Test acceptsOnlyARealAddress() started.
+◇ Test listsWhatIsEasyToMistakeInLongerText() started.
+◇ Test takesAShortWordApart() started.
+◇ Test matchesTheStorefront(amount:expected:) started.
+◇ Test showsOnlyARealDiscount() started.
+◇ Test catalogHasEverythingTheScreensNeed() started.
+◇ Test needsAMessageAndFitsTheCard() started.
+◇ Test case passing 1 argument query → "كورومانديل" to finds(query:) started.
+◇ Test case passing 1 argument query → "coromandel" to finds(query:) started.
+​◇ Test case passing 1 argument query → "CHANEL" to finds(query:) started.
+​◇ Test case passing 1 argument query → "فانيليا" to finds(query:) started.
+​◇ Test case passing 1 argument query → "شانيل باتشولي" to finds(query:) started.
+​​◇ Test case passing 2 arguments count → 1, words → "عطر واحد" to countsInArabic(count:words:) started.
+◇ Test case passing 2 arguments count → 2, words → "عطران" to countsInArabic(count:words:) started.
+​◇ Test case passing 2 arguments count → 3, words → "3 عطور" to countsInArabic(count:words:) started.
+​◇ Test case passing 2 arguments count → 10, words → "10 عطور" to countsInArabic(count:words:) started.
+◇ Test case passing 2 arguments count → 14, words → "14 عطرًا" to countsInArabic(count:words:) started.
+​◇ Test case passing 2 arguments count → 103, words → "103 عطور" to countsInArabic(count:words:) started.
+​​​◇ Test case passing 2 arguments amount → "380.0", expected → "380 ر.س" to matchesTheStorefront(amount:expected:) started.
+​◇ Test case passing 2 arguments amount → "1307.5", expected → "1,307.50 ر.س" to matchesTheStorefront(amount:expected:) started.
+​◇ Test case passing 2 arguments amount → "2170", expected → "2,170 ر.س" to matchesTheStorefront(amount:expected:) started.
+​◇ Test case passing 2 arguments amount → "0.05", expected → "0.05 ر.س" to matchesTheStorefront(amount:expected:) started.
+​✔ Test returningToNoneClearsEverything() passed after 0.350 seconds.
+✔ Test ordinaryTextIsNotFlagged() passed after 0.421 seconds.
+✔ Test storesWhatTheWorkshopReads() passed after 0.421 seconds.
+✔ Test phraseKeepsItsOccasion() passed after 0.421 seconds.
+✔ Test needsTextThenConsent() passed after 0.421 seconds.
+◇ Test standsOnTheShelfsGround() started.
+✔ Test anyEditWithdrawsConsent() passed after 0.409 seconds.
+✔ Test forgivesArabicSpelling() passed after 0.409 seconds.
+✔ Test finds(query:) with 5 test cases passed after 0.409 seconds.
+✔ Test matchesWholeWordsOnly() passed after 0.421 seconds.
+✔ Test splitsBothNames() passed after 0.409 seconds.
+✔ Test knowsTheBurnerVariants() passed after 0.409 seconds.
+✔ Test filtersAndSorts() passed after 0.409 seconds.
+XCTe✔ Test findsWhatIsSoldOut() passed after 0.413 seconds.
+✔ Test countsInArabic(count:words:) with 6 test cases passed after 0.435 seconds.
+✔ Test readsTheDescription() passed after 0.435 seconds.
+✔ Test listsWhatIsEasyToMistakeInLongerText() passed after 0.435 seconds.
+✔ Test matchesTheStorefront(amount:expected:) with 4 test cases passed after 0.435 seconds.
+stOutputBarrier✔ Test showsOnlyARealDiscount() passed after 0.435 seconds.
+✔ Test takesAShortWordApart() passed after 0.435 seconds.
+✔ Test needsAMessageAndFitsTheCard() passed after 0.432 seconds.
+✔ Test acceptsOnlyARealAddress() passed after 0.435 seconds.
+✔ Suite EngravingTests passed after 0.452 seconds.
+✔ Suite SearchTests passed after 0.452 seconds.
+✔ Suite ScentNoteTests passed after 0.451 seconds.
+✔ Suite ProductTests passed after 0.451 seconds.
+✔ Suite CartTests passed after 0.465 seconds.
+✔ Suite LetterReviewTests passed after 0.795 seconds.
+✔ Suite MoneyTests passed after 0.795 seconds.
+✔ Suite GiftCardTests passed after 0.795 seconds.
+✔ Test standsOnTheShelfsGround() passed after 0.375 seconds.
+✔ Suite BottleTests passed after 0.797 seconds.
+✔ Test catalogHasEverythingTheScreensNeed() passed after 0.795 seconds.
+◇ Test engravingPictureReachesTheStore() started.
+✔ Test picturesAreResizedAndCarryNoMetadata() passed after 0.879 seconds.
+✔ Suite UploadTests passed after 0.892 seconds.
+2026-12-28 08:25:00.159016+0000 Calapres[10491:37204] [Unknown process name] Invalid profile 'c2ci': tags 'rTRC' and 'desc' overlap
+2026-12-28 08:25:00.159295+0000 Calapres[10491:37204] [Unknown process name] Invalid profile 'c2ci': tags 'bTRC' and 'desc' overlap
+2026-12-28 08:25:00.159385+0000 Calapres[10491:37204] [Unknown process name] Invalid profile 'c2ci': tags 'gTRC' and 'desc' overlap
+2026-12-28 08:25:00.159483+0000 Calapres[10491:37204] [Unknown process name] Invalid profile 'c2ci': tags 'rTRC' and 'desc' overlap
+2026-12-28 08:25:00.159552+0000 Calapres[10491:37204] [Unknown process name] Invalid profile 'c2ci': tags 'bTRC' and 'desc' overlap
+2026-12-28 08:25:00.159617+0000 Calapres[10491:37204] [Unknown process name] Invalid profile 'c2ci': tags 'gTRC' and 'desc' overlap
+✔ Test engravingPictureReachesTheStore() passed after 1.471 seconds.
+◇ Test cartLivesAcrossLaunchesAndEmpties() started.
+✔ Test cartLivesAcrossLaunchesAndEmpties() passed after 2.155 seconds.
+◇ Test moreThanTheStoreHas() started.
+Stock: the store does not limit this perfume
+✔ Test moreThanTheStoreHas() passed after 1.125 seconds.
+✔ Suite LiveStoreTests passed after 5.562 seconds.
+✔ Test run with 27 tests in 11 suites passed after 5.564 seconds.
+2026-12-28 08:25:04.198 xcodebuild[8518:32091] [MT] IDETestOperationsObserverDebug: 51.794 elapsed -- Testing started completed.
+2026-12-28 08:25:04.199 xcodebuild[8518:32091] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 08:25:04.199 xcodebuild[8518:32091] [MT] IDETestOperationsObserverDebug: 51.794 sec, +51.794 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/calapres/calapres/ios/build/Logs/Test/Test-Calapres-2026.12.28_08-24-08-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
